@@ -1,6 +1,6 @@
 // The Avenue — draws the neighborhood as an isometric SVG.
 // Pure function of (subdivisions, homes): returns { svg, viewBox }.
-import { ICONS } from './icons.js';
+import { ICONS, LOGOS } from './icons.js?v=3';
 
 const TW = 56, TH = 28, ZH = 30;            // tile width/height, height scale
 const P = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
@@ -41,9 +41,9 @@ const planeY = (x, y, z) => { const [a, b] = P(x, y, z); return `matrix(0.894 0.
 const planeX = (x, y, z) => { const [a, b] = P(x, y, z); return `matrix(0.894 -0.447 0 1 ${a.toFixed(1)} ${b.toFixed(1)})`; };
 
 const STYLE = {
-  modern:  { w: 2.15, d: 1.65, h: 1.0,  rh: 0,    wall: '#f1eee8', side: '#d9d4ca' },
-  classic: { w: 1.9,  d: 1.5,  h: 0.82, rh: 0.72, wall: '#f4efe4', side: '#dcd4c4' },
-  tall:    { w: 1.6,  d: 1.42, h: 1.55, rh: 0.66, wall: '#ece9e2', side: '#d3cec4' },
+  modern:  { w: 2.15, d: 1.65, h: 1.0,  rh: 0,    wall: 'hw-a', side: 'hw-b' },
+  classic: { w: 1.9,  d: 1.5,  h: 0.82, rh: 0.72, wall: 'hw-a', side: 'hw-b' },
+  tall:    { w: 1.6,  d: 1.42, h: 1.55, rh: 0.66, wall: 'hw-a', side: 'hw-b' },
 };
 
 /* ------------------------------------------------------------------ */
@@ -54,7 +54,7 @@ function house(home, lot) {
   const x0 = lx0 + (lx1 - lx0 - s.w) / 2, x1 = x0 + s.w, y0 = ly0 + 0.45, y1 = y0 + s.d;
   const ym = (y0 + y1) / 2, h = s.h, top = h + s.rh;
   const dx = x0 + 0.42;                               // door / path line
-  const glass = '#a8bfca', frame = shade(color, -0.5);
+  const glass = 'glass', frame = shade(color, -0.5);
   let g = '', light = '';
   const win = (svg) => { g += svg.replace('/>', ' class="win"/>'); light += svg.replace('/>', ' class="glow"/>'); };
 
@@ -64,10 +64,10 @@ function house(home, lot) {
   g += poly([P(x1, y0), P(x1 + sh, y0 - sh * 0.35), P(x1 + sh, y1 - sh * 0.35), P(x1, y1)], 'shadow');
 
   if (home.style === 'modern') {
-    g += box(x0, y0, x1, y1, 0, h, { l: s.wall, r: s.side, t: '#e6e2da' });
+    g += box(x0, y0, x1, y1, 0, h, { l: s.wall, r: s.side, t: 'hw-c' });
     // parapet in the app colour
     g += box(x0, y0, x1, y1, h, h + 0.12, { l: color, r: shade(color, -0.22), t: shade(color, 0.25) });
-    g += tile(x0 + 0.08, y0 + 0.08, x1 - 0.08, y1 - 0.08, '#cfcac0', h + 0.12);
+    g += tile(x0 + 0.08, y0 + 0.08, x1 - 0.08, y1 - 0.08, 'hw-roof', h + 0.12);
     // big glass front, door, side strip window
     win(onFront(y1, x0 + 0.82, x1 - 0.16, 0.14, h - 0.14, glass));
     g += onFront(y1, x0 + 0.2, x0 + 0.62, 0, 0.66, frame);
@@ -81,7 +81,7 @@ function house(home, lot) {
     const e = 0.14, roofBack = shade(color, -0.28), roof = shade(color, -0.06);
     g += poly([P(x0 - e, y0 - e, h), P(x1 + e, y0 - e, h), P(x1 + e, ym, top), P(x0 - e, ym, top)], roofBack);
     g += poly([P(x1, y0, h), P(x1, y1, h), P(x1, ym, top)], s.side);
-    if (home.style === 'classic') g += box(x0 + 0.35, y0 + 0.2, x0 + 0.62, y0 + 0.45, h + 0.2, top + 0.25, { l: '#b9b1a3', r: '#9e9688', t: '#7d766b' });
+    if (home.style === 'classic') g += box(x0 + 0.35, y0 + 0.2, x0 + 0.62, y0 + 0.45, h + 0.2, top + 0.25, { l: 'ch-l', r: 'ch-r', t: 'ch-t' });
     g += poly([P(x0 - e, ym, top), P(x1 + e, ym, top), P(x1 + e, y1 + e, h), P(x0 - e, y1 + e, h)], roof);
     g += poly([P(x1 + e, ym, top), P(x1 + e, y1 + e, h), P(x1 + e, y1 + e, h - 0.05), P(x1 + e, ym, top - 0.05)], shade(color, -0.4));
     // door + windows
@@ -102,9 +102,10 @@ function house(home, lot) {
   const ink = isLight(color) ? '#111214' : '#ffffff';
   const badge = `<line x1="${anchor[0]}" y1="${anchor[1] + 18}" x2="${peak[0]}" y2="${peak[1] - 3}" class="stem"/>
     <g transform="translate(${anchor[0].toFixed(1)} ${anchor[1].toFixed(1)})"><g class="badge">
-      <rect x="-18" y="-18" width="36" height="36" rx="10" fill="${color}"/>
+${LOGOS[home.logo] ? `<rect x="-19" y="-19" width="38" height="38" rx="11" class="logo-tile" stroke="${color}"/>
+      <svg x="-13" y="-13" width="26" height="26" viewBox="0 0 30 30">${LOGOS[home.logo]}</svg>` : `<rect x="-18" y="-18" width="36" height="36" rx="10" fill="${color}"/>
       <rect x="-18" y="-18" width="36" height="36" rx="10" class="badge-sheen"/>
-      <svg x="-11" y="-11" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[home.icon] || ICONS.spark}</svg>
+      <svg x="-11" y="-11" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[home.icon] || ICONS.spark}</svg>`}
     </g></g>`;
   const lp = P((lx0 + lx1) / 2 + 0.25, ly1 + 0.05);
   const w = Math.max(54, home.name.length * 6.4 + 22);

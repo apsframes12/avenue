@@ -1,11 +1,11 @@
 // The Avenue — page logic: lock, map, pan/zoom, editing, directory.
-import { SUBDIVISIONS, HOMES } from './homes.js';
-import { ICONS, ICON_NAMES } from './icons.js';
-import { drawScene, esc, isLight } from './scene.js';
+import { SUBDIVISIONS, HOMES } from './homes.js?v=3';
+import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=3';
+import { drawScene, esc, isLight } from './scene.js?v=3';
 
 const $ = id => document.getElementById(id);
 const body = document.body, svg = $('map'), world = $('world');
-const LOCAL = 'avenue.v1.local', LOCK = 'avenue.v1.lock', SKY = 'avenue.v1.sky', OPEN = 'avenue.v1.open';
+const LOCAL = 'avenue.v1.local', LOCK = 'avenue.v1.lock', SKY = 'avenue.v2.sky', OPEN = 'avenue.v1.open';
 const SWATCHES = ['#c8ff3d', '#2e8fe0', '#ff4d2e', '#ff9a3c', '#e9c77b', '#8b5cf6', '#ec4899', '#14b8a6', '#f4f1ea', '#2b2f36'];
 
 /* ---------------- data: shared list + this device's changes ---------------- */
@@ -32,25 +32,23 @@ const SKY_ICONS = {
   night: '<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',
 };
 function timeOfDay() {
-  const h = new Date().getHours() + new Date().getMinutes() / 60;
-  if (h >= 7 && h < 17) return 'day';
-  if ((h >= 17 && h < 19) || (h >= 6 && h < 7)) return 'dusk';
-  return 'night';
+  const h = new Date().getHours();
+  return h >= 7 && h < 18 ? 'dark' : 'night';      // dark all day, lights on after dark
 }
 function applySky() {
   const mode = localStorage.getItem(SKY) || 'auto';
   const t = mode === 'auto' ? timeOfDay() : mode;
-  body.classList.remove('t-day', 't-dusk', 't-night'); body.classList.add('t-' + t);
+  body.classList.remove('t-day', 't-dusk', 't-night', 't-dark'); body.classList.add('t-' + t);
   $('skyIcon').innerHTML = SKY_ICONS[mode] || SKY_ICONS.auto;
-  $('btnSky').setAttribute('aria-label', mode === 'auto' ? 'Sky follows the time' : mode === 'day' ? 'Always day' : 'Always night');
+  $('btnSky').setAttribute('aria-label', mode === 'auto' ? 'Dark, lights on after sunset' : mode === 'day' ? 'Light look' : 'Night, lights always on');
   $('btnSky').title = $('btnSky').getAttribute('aria-label');
   const h = new Date().getHours();
   $('hello').textContent = (h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', Avy';
 }
 $('btnSky').onclick = () => {
-  const order = ['auto', 'day', 'night'], cur = localStorage.getItem(SKY) || 'auto';
+  const order = ['auto', 'night', 'day'], cur = localStorage.getItem(SKY) || 'auto';
   const next = order[(order.indexOf(cur) + 1) % 3]; localStorage.setItem(SKY, next); applySky();
-  toast(next === 'auto' ? 'Sky follows the time of day' : next === 'day' ? 'Always daytime' : 'Always night');
+  toast(next === 'auto' ? 'Dark, with lights on after sunset' : next === 'day' ? 'Light look' : 'Night, lights always on');
 };
 setInterval(applySky, 5 * 60 * 1000);
 
@@ -148,6 +146,7 @@ svg.addEventListener('click', e => {
 
 /* ---------------- directory ---------------- */
 function icoTile(h) {
+  if (LOGOS[h.logo]) return `<span class="dir-ico logo" style="box-shadow:inset 0 0 0 1.5px ${esc(h.color)}"><svg viewBox="0 0 30 30">${LOGOS[h.logo]}</svg></span>`;
   const ink = isLight(h.color) ? '#111214' : '#fff';
   return `<span class="dir-ico" style="background:${esc(h.color)}"><svg viewBox="0 0 24 24" stroke="${ink}">${ICONS[h.icon] || ICONS.spark}</svg></span>`;
 }
@@ -193,7 +192,7 @@ function buildPickers() {
   $('f_style').innerHTML = [['modern', 'Modern'], ['classic', 'Classic'], ['tall', 'Two-storey']].map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
   $('f_color').innerHTML = SWATCHES.map(c => `<button type="button" data-v="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('') + '<input type="color" id="f_custom" aria-label="Custom colour">';
   $('f_icon').innerHTML = ICON_NAMES.map(n => `<button type="button" data-v="${n}" aria-label="${n}"><svg viewBox="0 0 24 24">${ICONS[n]}</svg></button>`).join('');
-  for (const k of ['style', 'color', 'icon']) $('f_' + k).onclick = e => { const b = e.target.closest('button'); if (b) { pick[k] = b.dataset.v; syncPickers(); } };
+  for (const k of ['style', 'color', 'icon']) $('f_' + k).onclick = e => { const b = e.target.closest('button'); if (b) { pick[k] = b.dataset.v; if (k === 'icon') pick.logo = null; syncPickers(); } };
   $('f_custom').oninput = e => { pick.color = e.target.value; syncPickers(); };
 }
 function syncPickers() {
@@ -211,7 +210,7 @@ function openHome(id, sub) {
   $('homeTitle').textContent = h ? 'Edit ' + h.name : 'Build a home';
   $('f_name').value = h?.name || ''; $('f_url').value = h?.url || ''; $('f_tag').value = h?.tagline || ''; $('f_newsub').value = '';
   fillSubSelect(h?.sub || sub);
-  pick = { style: h?.style || 'classic', color: h?.color || SWATCHES[(homes().length + 4) % SWATCHES.length], icon: h?.icon || 'spark' };
+  pick = { logo: h?.logo || null, style: h?.style || 'classic', color: h?.color || SWATCHES[(homes().length + 4) % SWATCHES.length], icon: h?.icon || 'spark' };
   $('f_custom').value = pick.color; syncPickers();
   $('homeRemove').hidden = !h; $('homeErr').textContent = '';
   $('homeDlg').showModal(); setTimeout(() => $('f_name').focus(), 30);
@@ -229,7 +228,7 @@ $('homeForm').onsubmit = e => {
     sub = slug(nm); local.subs[sub] = { id: sub, name: nm, note: '' };
   }
   const id = editingId || slug(name);
-  local.homes[id] = { id, sub, name, url, tagline: $('f_tag').value.trim(), icon: pick.icon, color: pick.color, style: pick.style };
+  local.homes[id] = { id, sub, name, url, tagline: $('f_tag').value.trim(), icon: pick.icon, color: pick.color, style: pick.style, ...(pick.logo ? { logo: pick.logo } : {}) };
   local.removed = local.removed.filter(x => x !== id);
   saveLocal(); $('homeDlg').close(); render(); toast(editingId ? 'Home updated' : `${name} moved in`);
 };
