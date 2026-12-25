@@ -1,7 +1,7 @@
 // The Avenue — draws the neighborhood as an isometric SVG.
 // Pure function of (subdivisions, homes): returns { svg, viewBox }.
-import { ICONS, LOGOS } from './icons.js?v=7';
-import { landscape } from './landscape.js?v=7';
+import { ICONS, LOGOS } from './icons.js?v=8';
+import { landscape } from './landscape.js?v=8';
 
 const TW = 56, TH = 28, ZH = 30;            // tile width/height, height scale
 const P = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];

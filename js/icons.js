@@ -27,4 +27,5 @@ export const LOGOS = {
   'legacy-studio': '<path d="M4 3h7v17h12l-3 7H4z" fill="#fff"/><path d="M15 3h11l-4 9h-7z" fill="#ff4d2e"/>',
   'programfit':    '<g transform="translate(-1 -1)"><path d="M8 6h11l5 5v5l-5 5h-5v6H8z" fill="#fff"/><path d="M14 11h4l1 1v3l-1 1h-4z" fill="#0b0b0c"/><path d="M19 22h6l-3 5h-6z" fill="#2E8FE0"/></g>',
   'eyeline':       '<rect x="4.5" y="4.5" width="21" height="21" rx="5.5" fill="none" stroke="#ff5a3c" stroke-width="3"/><rect x="10" y="10" width="10" height="10" rx="2" fill="#ff5a3c"/>',
+  'bell':          '<path d="M15 5a7.500 7.500 0 0 0-7.500 7.500c0 5-1.500 6.900-2.500 8.100h20c-1-1.200-2.500-3.100-2.500-8.100A7.500 7.500 0 0 0 15 5zM15 5V3" fill="none" stroke="#f5f1e3" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.500 24.200a3.700 3.700 0 0 0 7 0" fill="none" stroke="#35b07a" stroke-width="2.800" stroke-linecap="round"/>',
 };
