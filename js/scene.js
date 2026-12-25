@@ -1,7 +1,7 @@
 // The Avenue — draws the neighborhood as an isometric SVG.
 // Pure function of (subdivisions, homes): returns { svg, viewBox }.
-import { ICONS, LOGOS } from './icons.js?v=10';
-import { landscape } from './landscape.js?v=10';
+import { ICONS, LOGOS } from './icons.js?v=11';
+import { landscape } from './landscape.js?v=11';
 
 const TW = 56, TH = 28, ZH = 30;            // tile width/height, height scale
 const GATE_X = -3;                          // the wall's west side, where the main gate stands
@@ -326,9 +326,10 @@ export function drawScene(subs, homes, opts = {}) {
       let g = box(x0, y0, x1, y1, 0, H, wall) + '<g class="spikes">';
       for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = alongX ? x0 + (x1 - x0) * t : (x0 + x1) / 2, y = alongX ? (y0 + y1) / 2 : y0 + (y1 - y0) * t; g += line(P(x, y, H), P(x, y, H + 0.27)); }
       const a = alongX ? P(x0, (y0 + y1) / 2, H + 0.17) : P((x0 + x1) / 2, y0, H + 0.17), c = alongX ? P(x1, (y0 + y1) / 2, H + 0.17) : P((x0 + x1) / 2, y1, H + 0.17);
-      objs.push({ depth: x1 + y1 - 0.2, g: g + line(a, c) + '</g>' });
+      // the back and left walls sit behind everything next to them
+      objs.push({ depth: y1 < FY && x1 < ex1 - T || y0 === yTop ? x0 + y0 : x1 + y1 - 0.2, g: g + line(a, c) + '</g>' });
     };
-    const post = (x, y, h, s = 0.36) => objs.push({ depth: x + y + s, g: box(x - s / 2, y - s / 2, x + s / 2, y + s / 2, 0, h, wall) + box(x - s / 2 - 0.05, y - s / 2 - 0.05, x + s / 2 + 0.05, y + s / 2 + 0.05, h, h + 0.09, cap) });
+    const post = (x, y, h, s = 0.36) => objs.push({ depth: x + y + s + 0.57, g: box(x - s / 2, y - s / 2, x + s / 2, y + s / 2, 0, h, wall) + box(x - s / 2 - 0.05, y - s / 2 - 0.05, x + s / 2 + 0.05, y + s / 2 + 0.05, h, h + 0.09, cap) });
     const split = (a, c, f) => { const n = Math.max(1, Math.round(c - a)); for (let i = 0; i < n; i++) f(a + (c - a) * i / n, a + (c - a) * (i + 1) / n); };
     split(ex0, ex1, (a, c) => run(a, yTop, c, yTop + T));
     split(yTop, FY, (a, c) => { run(ex0, a, ex0 + T, c); run(ex1 - T, a, ex1, c); });
@@ -572,7 +573,7 @@ export function drawScene(subs, homes, opts = {}) {
     <g class="pins">${badges}</g>`;
   // the homes themselves, for narrow screens
   const cp = [P(WX0 - 0.5, 1), P(RX + 2.4, RY)];
-  for (const b of blocks) cp.push(P(b.X0 - 0.4, b.yTop), P(b.X0 + b.W + 1.3, b.yTop), P(b.X0 + b.W + 1.3, b.yBot), P(b.X0 - 0.4, b.yBot));
+  for (const b of blocks) cp.push(P(b.X0 - (b.out ? 2.6 : 0.4), b.yBot), P(b.X0 - 0.4, b.yTop), P(b.X0 + b.W + 1.3, b.yTop), P(b.X0 + b.W + 1.3, b.yBot), P(b.X0 - 0.4, b.yBot));
   const cx = cp.map(c => c[0]), cy = cp.map(c => c[1]);
   const core = [Math.min(...cx) - 10, Math.min(...cy) - 70, Math.max(...cx) - Math.min(...cx) + 20, Math.max(...cy) - Math.min(...cy) + 90];
   return { svg, viewBox: vb, focus, core, world };
