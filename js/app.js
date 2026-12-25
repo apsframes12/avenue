@@ -1,10 +1,10 @@
 // The Avenue — page logic: lock, map, pan/zoom, editing, directory.
-import { SUBDIVISIONS, HOMES } from './homes.js?v=10';
-import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=10';
-import { drawScene, esc, isLight } from './scene.js?v=10';
-import { locate, savedPlace, weather, season, sky as skyState, LABEL } from './env.js?v=10';
-import { createSky } from './fx.js?v=10';
-import { holidayOn } from './holidays.js?v=10';
+import { SUBDIVISIONS, HOMES } from './homes.js?v=11';
+import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=11';
+import { drawScene, esc, isLight } from './scene.js?v=11';
+import { locate, savedPlace, weather, season, sky as skyState, LABEL } from './env.js?v=11';
+import { createSky } from './fx.js?v=11';
+import { holidayOn } from './holidays.js?v=11';
 
 const $ = id => document.getElementById(id);
 const body = document.body, svg = $('map'), world = $('world');
@@ -14,6 +14,11 @@ const SWATCHES = ['#c8ff3d', '#2e8fe0', '#ff4d2e', '#ff9a3c', '#e9c77b', '#8b5cf
 /* ---------------- data: shared list + this device's changes ---------------- */
 function readLocal() { try { return JSON.parse(localStorage.getItem(LOCAL)) || {}; } catch { return {}; } }
 let local = Object.assign({ homes: {}, removed: [], subs: {}, subRemoved: [] }, readLocal());
+// Eyeline Live moved out of The Hideaway. A device that had edited it would keep the old address, so move it once.
+if (!local.moved1) {
+  if (local.homes['eyeline-live']?.sub === 'personal') local.homes['eyeline-live'].sub = 'commons';
+  local.moved1 = true; localStorage.setItem(LOCAL, JSON.stringify(local));
+}
 const saveLocal = () => localStorage.setItem(LOCAL, JSON.stringify(local));
 function subs() {
   const base = SUBDIVISIONS.filter(s => !local.subRemoved.includes(s.id)).map(s => ({ ...s, ...(local.subs[s.id] || {}) }));
@@ -219,19 +224,22 @@ world.addEventListener('click', e => { if (dragged) { e.preventDefault(); e.stop
 
 /* ---------------- hover + clicks on the map ---------------- */
 const peek = $('peek');
+// the enclave's gates open while you're on one of its homes
+const openEnclave = h => svg.classList.toggle('enclave-open', !!h && subs().some(s => s.id === h.sub && s.place === 'enclave'));
 function hostOf(u) { try { return new URL(u).host + new URL(u).pathname.replace(/\/$/, ''); } catch { return u; } }
 svg.addEventListener('pointerover', e => {
   const a = e.target.closest('[data-id]'); if (!a) return;
   const id = a.dataset.id; svg.querySelectorAll(`[data-id="${CSS.escape(id)}"]`).forEach(n => n.classList.add('hot'));
-  if (e.pointerType !== 'mouse') return;
   const h = homes().find(x => x.id === id); if (!h) return;
+  openEnclave(h);
+  if (e.pointerType !== 'mouse') return;
   peek.innerHTML = `<b>${esc(h.name)}</b>${h.tagline ? `<div class="t">${esc(h.tagline)}</div>` : ''}<div class="u">${body.classList.contains('editing') ? 'Tap to edit' : 'Opens in a new tab ↗'}</div>`;
   peek.hidden = false;
 });
 svg.addEventListener('pointerout', e => {
   const a = e.target.closest('[data-id]'); if (!a) return;
   if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(`[data-id="${CSS.escape(a.dataset.id)}"]`)) return;
-  svg.querySelectorAll('.hot').forEach(n => n.classList.remove('hot')); peek.hidden = true;
+  svg.querySelectorAll('.hot').forEach(n => n.classList.remove('hot')); peek.hidden = true; openEnclave(null);
 });
 svg.addEventListener('pointermove', e => {
   if (peek.hidden) return;
@@ -242,6 +250,8 @@ svg.addEventListener('click', e => {
   const home = e.target.closest('[data-id]'), sale = e.target.closest('.sale'), sign = e.target.closest('.sub-sign, .sub-edit');
   const editing = body.classList.contains('editing');
   if (home && editing) { e.preventDefault(); openHome(home.dataset.id); return; }
+  const soon = e.target.closest('[data-soon]');
+  if (soon) { if (editing) openHome(soon.dataset.soon); else toast(`${homes().find(h => h.id === soon.dataset.soon)?.name || 'This home'} is coming soon`); return; }
   if (sale) { e.preventDefault(); openHome(null, sale.dataset.sub); return; }
   if (sign && editing) { e.preventDefault(); openSub(sign.dataset.sub); }
 });
@@ -252,13 +262,14 @@ function icoTile(h) {
   const ink = isLight(h.color) ? '#111214' : '#fff';
   return `<span class="dir-ico" style="background:${esc(h.color)}"><svg viewBox="0 0 24 24" stroke="${ink}">${ICONS[h.icon] || ICONS.spark}</svg></span>`;
 }
+const LOCKED = '<svg class="dir-lock" viewBox="0 0 24 24" aria-label="Private"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
 function renderDir() {
   if (!gateOpen) { $('dirBody').innerHTML = ''; return; }
   const hs = homes();
   $('dirBody').innerHTML = subs().map(s => {
     const mine = hs.filter(h => h.sub === s.id);
-    return `<div class="dir-sub"><h3>${esc(s.name)}</h3>${s.note ? `<small>${esc(s.note)}</small>` : ''}</div>` +
-      (mine.length ? mine.map(h => `<a class="dir-home" href="${esc(h.url)}" target="_blank" rel="noopener">${icoTile(h)}<div><b>${esc(h.name)}</b>${h.tagline ? `<span>${esc(h.tagline)}</span>` : ''}</div></a>`).join('')
+    return `<div class="dir-sub"><h3>${esc(s.name)}</h3>${s.place === 'enclave' ? LOCKED : ''}${s.note ? `<small>${esc(s.note)}</small>` : ''}</div>` +
+      (mine.length ? mine.map(h => h.soon ? `<div class="dir-home soon">${icoTile(h)}<div><b>${esc(h.name)}</b><span>Coming soon</span></div></div>` : `<a class="dir-home" href="${esc(h.url)}" target="_blank" rel="noopener">${icoTile(h)}<div><b>${esc(h.name)}</b>${h.tagline ? `<span>${esc(h.tagline)}</span>` : ''}</div></a>`).join('')
         : '<div class="dir-empty">No homes yet. Tap a For Sale lot to build one.</div>');
   }).join('');
 }
@@ -330,7 +341,7 @@ $('homeForm').onsubmit = e => {
     sub = slug(nm); local.subs[sub] = { id: sub, name: nm, note: '' };
   }
   const id = editingId || slug(name);
-  local.homes[id] = { id, sub, name, url, tagline: $('f_tag').value.trim(), icon: pick.icon, color: pick.color, style: pick.style, ...(pick.logo ? { logo: pick.logo } : {}) };
+  local.homes[id] = { id, sub, name, url, tagline: $('f_tag').value.trim(), icon: pick.icon, color: pick.color, style: pick.style, soon: false, ...(pick.logo ? { logo: pick.logo } : {}) };
   local.removed = local.removed.filter(x => x !== id);
   saveLocal(); $('homeDlg').close(); render(); toast(editingId ? 'Home updated' : `${name} moved in`);
 };
