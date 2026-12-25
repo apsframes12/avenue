@@ -1,7 +1,7 @@
 // The Avenue — draws the neighborhood as an isometric SVG.
 // Pure function of (subdivisions, homes): returns { svg, viewBox }.
-import { ICONS, LOGOS } from './icons.js?v=12';
-import { landscape } from './landscape.js?v=12';
+import { ICONS, LOGOS } from './icons.js?v=13';
+import { landscape } from './landscape.js?v=13';
 
 const TW = 56, TH = 28, ZH = 30;            // tile width/height, height scale
 const CITY = { plaza: 2.3, row: 5.6 };        // how far downtown sits back from the avenue, and its block length
@@ -244,18 +244,6 @@ function tower(home, lot, env = {}) {
   for (const x of [x0 + 0.05, x1 - 0.05]) g += box(x - 0.16, y1 + 0.3, x + 0.16, y1 + 0.52, 0, 0.14, { l: 'stone-d', r: 'stone-dd', t: 'shrub' });
   return { depth: xm + ym, g, light: '', lights, solid: [x0, y0, x1, y1, home.style === 'classic' ? 0.5 + (h - 0.5) * 0.82 : h], ...pin(home, lot, P(xm, ym, peakZ)) };
 }
-// the plain buildings that fill out downtown: no name, nothing to tap
-function midrise(x, y, w, d, h, c, env, rand) {
-  let g = poly([P(x + w, y), P(x + w + h * 0.4, y - h * 0.14), P(x + w + h * 0.4, y + d - h * 0.14), P(x + w, y + d)], 'shadow') + box(x, y, x + w, y + d, 0, h, { l: c, r: shade(c, -0.2), t: env.snow ? 'snowcap' : shade(c, 0.12) });
-  const lights = [], glow = (q, cls) => lights.push([...midOf(q), poly(q, cls)]);
-  for (let z = 0.25; z < h - 0.25; z += 0.42) {
-    for (let i = x + 0.14; i < x + w - 0.24; i += 0.34) { const q = [P(i, y + d, z), P(i + 0.2, y + d, z), P(i + 0.2, y + d, z + 0.24), P(i, y + d, z + 0.24)]; g += poly(q, shade(c, -0.34)); if (rand() > 0.6) glow(q, 'win-lit warm'); }
-    for (let i = y + 0.14; i < y + d - 0.24; i += 0.34) { const q = [P(x + w, i, z), P(x + w, i + 0.2, z), P(x + w, i + 0.2, z + 0.24), P(x + w, i, z + 0.24)]; g += poly(q, shade(c, -0.45)); if (rand() > 0.65) glow(q, 'win-lit warm'); }
-  }
-  g += box(x + 0.2, y + 0.2, x + 0.6, y + 0.5, h, h + 0.16, { l: shade(c, -0.1), r: shade(c, -0.28), t: env.snow ? 'snowcap' : shade(c, 0.05) });
-  return { depth: x + w / 2 + y + d / 2, g, lights, solid: [x, y, x + w, y + d, h] };
-}
-
 const signLen = sub => Math.max(1.5, sub.name.length * 0.15 + 0.5);
 function forSale(lot, sub) {
   const cx = (lot.x0 + lot.x1) / 2, cy = (lot.y0 + lot.y1) / 2 + 0.2;
@@ -555,9 +543,9 @@ export function drawScene(subs, homes, opts = {}) {
     for (const lx of [x0 + 1.2, x1 - 0.6]) { const l = lamp(lx, -0.32); objs.push(l); light += l.light; }
   }
 
-  // Downtown: a paved plaza on the avenue side, street trees, and plain mid-rises around the towers.
+  // Downtown: a paved plaza on the avenue side, and street trees.
   function drawDowntown(b) {
-    const { X0, W, yBot } = b, py = 2.35 + CITY.plaza;
+    const { X0 } = b, py = 2.35 + CITY.plaza;
     for (let x = X0 + 1.4; x < b.x1; x += 0.9) ground += tile(x, 2.4, x + 0.03, py, 'g-seam', 0.002);
     for (let y = 2.95; y < py; y += 0.6) ground += tile(X0 + 1.4, y, b.x1, y + 0.03, 'g-seam', 0.002);
     for (let i = 0; i < 5; i++) ground += tile(X0 + 0.08 + i * 0.23, 2.5, X0 + 0.2 + i * 0.23, 3.0, 'g-line', 0.004);
@@ -565,17 +553,15 @@ export function drawScene(subs, homes, opts = {}) {
       objs.push({ depth: x + 2.9, g: box(x - 0.3, 2.75, x + 0.3, 3.15, 0, 0.16, { l: 'stone-d', r: 'stone-dd', t: 'shrub' }) });
       objs.push({ ...tree(x, 2.95, 0.72, 'cypress', env), depth: x + 3.3 });
     }
-    // west of the lane, in the open strip inside the wall
-    const west = GATE_X + 0.9, c = ['#a9a297', '#8f979e', '#b4a48f', '#848d96'];
-    const put = (x, y, w, d, h, k) => { const m = midrise(x, y, w, d, h, c[k % 4], env, rand); objs.push(m); solids.push(m); block(x - 0.3, y - 0.3, x + w + 0.3, y + d + 0.3); };
-    let k = 0;
-    ground += tile(west - 0.3, 4.9, b.x0, yBot, 'g-plaza', 0.001) + tile(b.x1, 5.1, b.x1 + 2.5, yBot, 'g-plaza', 0.001);
-    for (let y = 5.2; y < yBot - 1.3; y += 2.0, k++) { put(west, y, 1.4, 1.35, 1.3 + (k * 7 % 3) * 0.4, k); put(west + 2.0, y + 0.1, 1.4, 1.25, 1.75 - (k * 5 % 3) * 0.35, k + 1); }
-    // and east, past the turnarounds
-    for (let y = 5.4; y < yBot - 1.3; y += 2.1, k++) put(b.x1 + 0.6, y, 1.6, 1.4, 1.1 + (k * 5 % 3) * 0.45, k);
-    // unused lots on the last block are filled in too
+    // the open part of the last block is a small park with a reflecting pool, until more towers move in
     const last = b.lots.at(-1), n = b.lots.length % 3;
-    if (n) for (let j = n; j < 3; j++) { const x = X0 + 1.55 + j * 3.2; put(x + 0.2, last.y0 + 0.5, 1.25, 1.5, 1.25 + j * 0.2, j); put(x + 1.7, last.y0 + 0.8, 1.05, 1.2, 0.9 + j * 0.15, j + 2); }
+    if (!n) return;
+    const x0 = X0 + 1.55 + n * 3.2, x1 = X0 + 1.45 + 3 * 3.2, y0 = last.y0, y1 = last.y1, xm = (x0 + x1) / 2, ym = (y0 + y1) / 2, hw = (x1 - x0) / 2 - 1.0;
+    ground += tile(x0, y0, x1, y1, 'g-court', 0.002) + tile(x0, ym - 0.95, x1, ym + 0.95, 'g-path', 0.003) + tile(xm - 0.22, y0, xm + 0.22, y1, 'g-path', 0.003);
+    ground += tile(xm - hw - 0.1, ym - 0.55, xm + hw + 0.1, ym + 0.55, 'stone-top', 0.004) + tile(xm - hw, ym - 0.45, xm + hw, ym + 0.45, 'water', 0.005);
+    for (let x = x0 + 0.45; x < x1 - 0.3; x += 0.95) for (const y of [y0 + 0.3, y1 - 0.3]) if (Math.abs(x - xm) > 0.4) objs.push(tree(x, y, 0.72, 'cypress', env));
+    for (const x of [xm - hw * 0.6, xm + hw * 0.6]) for (const y of [ym - 0.8, ym + 0.8]) objs.push({ depth: x + y, g: box(x - 0.24, y - 0.07, x + 0.24, y + 0.07, 0, 0.12, { l: '#a87b4d', r: '#8a623a', t: '#c99a66' }) });
+    for (const x of [x0 + 0.25, x1 - 0.25]) { const l = lamp(x, ym); objs.push(l); if (shines(...P(x, ym, 1.35), x + ym)) light += l.light; }
   }
 
   // subdivisions
@@ -626,6 +612,7 @@ export function drawScene(subs, homes, opts = {}) {
     const len = signLen(sub);
     const sy0 = side === 1 ? 2.55 : -0.95, sy1 = sy0 + 0.32;
     const sx1 = X0 - (b.city ? 2.6 : 0.25), sx0 = sx1 - len;      // downtown's stands clear of the towers
+    block(sx0 - 0.4, sy0, sx1 + 0.4, sy1 + 2.4);                       // no trees in front of the name
     let sg = box(sx0 - 0.08, sy0 - 0.04, sx1 + 0.08, sy1 + 0.04, 0, 0.1, { l: 'stone-d', r: 'stone-dd', t: 'stone' });
     sg += box(sx0, sy0, sx1, sy1, 0.1, 0.62, { l: 'sign-face', r: 'sign-side', t: 'sign-top' });
     sg += `<text class="sign-text" transform="${planeY((sx0 + sx1) / 2, sy1, 0.37)}">${esc(sub.name)}</text>`;
