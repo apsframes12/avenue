@@ -1,6 +1,6 @@
 // The Avenue — draws the neighborhood as an isometric SVG.
 // Pure function of (subdivisions, homes): returns { svg, viewBox }.
-import { ICONS, LOGOS } from './icons.js?v=3';
+import { ICONS, LOGOS } from './icons.js?v=4';
 
 const TW = 56, TH = 28, ZH = 30;            // tile width/height, height scale
 const P = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
@@ -47,7 +47,7 @@ const STYLE = {
 };
 
 /* ------------------------------------------------------------------ */
-function house(home, lot) {
+function house(home, lot, env = {}) {
   const s = STYLE[home.style] || STYLE.classic;
   const color = /^#[0-9a-f]{6}$/i.test(home.color) ? home.color : '#c8ff3d';
   const lx0 = lot.x0, lx1 = lot.x1, ly0 = lot.y0, ly1 = lot.y1;
@@ -57,6 +57,16 @@ function house(home, lot) {
   const glass = 'glass', frame = shade(color, -0.5);
   let g = '', light = '';
   const win = (svg) => { g += svg.replace('/>', ' class="win"/>'); light += svg.replace('/>', ' class="glow"/>'); };
+  const string = (pa, pb, n0 = 0) => {                 // holiday string lights between two 3D points
+    if (!env.decor) return;
+    const cols = env.decor === 'christmas' ? ['#ff4d4d', '#ffd34d', '#4dd2ff', '#5dff8a'] : ['#ffe9a8', '#ffffff', '#ffcf5a'];
+    const a = P(...pa), b = P(...pb), n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6));
+    for (let i = 0; i <= n; i++) {
+      const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n + Math.sin(i / n * Math.PI) * 1.5, c = cols[(i + n0) % cols.length];
+      g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" fill="${c}" class="xl"/>`;
+      light += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${c}" class="xlg" style="animation-delay:${((i * 0.37) % 2).toFixed(2)}s"/>`;
+    }
+  };
 
   // lawn details: path to the street, shadow, then the house
   g += tile(dx - 0.2, y1, dx + 0.2, lot.street, 'g-path', 0.002);
@@ -67,7 +77,8 @@ function house(home, lot) {
     g += box(x0, y0, x1, y1, 0, h, { l: s.wall, r: s.side, t: 'hw-c' });
     // parapet in the app colour
     g += box(x0, y0, x1, y1, h, h + 0.12, { l: color, r: shade(color, -0.22), t: shade(color, 0.25) });
-    g += tile(x0 + 0.08, y0 + 0.08, x1 - 0.08, y1 - 0.08, 'hw-roof', h + 0.12);
+    g += tile(x0 + 0.08, y0 + 0.08, x1 - 0.08, y1 - 0.08, env.snow ? 'snowcap' : 'hw-roof', h + 0.12);
+    string([x0, y1, h + 0.12], [x1, y1, h + 0.12]); string([x1, y1, h + 0.12], [x1, y0, h + 0.12], 1);
     // big glass front, door, side strip window
     win(onFront(y1, x0 + 0.82, x1 - 0.16, 0.14, h - 0.14, glass));
     g += onFront(y1, x0 + 0.2, x0 + 0.62, 0, 0.66, frame);
@@ -83,7 +94,12 @@ function house(home, lot) {
     g += poly([P(x1, y0, h), P(x1, y1, h), P(x1, ym, top)], s.side);
     if (home.style === 'classic') g += box(x0 + 0.35, y0 + 0.2, x0 + 0.62, y0 + 0.45, h + 0.2, top + 0.25, { l: 'ch-l', r: 'ch-r', t: 'ch-t' });
     g += poly([P(x0 - e, ym, top), P(x1 + e, ym, top), P(x1 + e, y1 + e, h), P(x0 - e, y1 + e, h)], roof);
+    if (env.snow) {
+      const k = 0.62, yk = ym + (y1 + e - ym) * k, zk = top - (top - h) * k;
+      g += poly([P(x0 - e, ym, top), P(x1 + e, ym, top), P(x1 + e, yk, zk), P(x0 - e, yk, zk)], 'snowcap');
+    }
     g += poly([P(x1 + e, ym, top), P(x1 + e, y1 + e, h), P(x1 + e, y1 + e, h - 0.05), P(x1 + e, ym, top - 0.05)], shade(color, -0.4));
+    string([x0 - e, y1 + e, h], [x1 + e, y1 + e, h]); string([x1 + e, y1 + e, h], [x1 + e, ym, top], 2); string([x1 + e, ym, top], [x1 + e, y0 - e, h], 3);
     // door + windows
     g += onFront(y1, x0 + 0.22, x0 + 0.6, 0, 0.62, frame);
     for (let f = 0; f < floors; f++) {
@@ -92,6 +108,10 @@ function house(home, lot) {
       win(onFront(y1, x0 + 0.86, x1 - 0.22, zb, zt, glass));
       win(onSide(x1, ym - 0.3, ym + 0.3, zb, zt, glass));
     }
+  }
+  if (env.decor === 'christmas') {
+    const w = P(x0 + 0.41, y1 + 0.01, home.style === 'modern' ? 0.5 : 0.48);
+    g += `<circle cx="${w[0].toFixed(1)}" cy="${w[1].toFixed(1)}" r="3.4" class="wreath"/><circle cx="${(w[0] + 0.5).toFixed(1)}" cy="${(w[1] + 3).toFixed(1)}" r="1.3" class="bow"/>`;
   }
   // front shrubs and a little lamp by the path
   g += `<circle cx="${P(x0 + 0.08, y1 + 0.2)[0]}" cy="${P(x0 + 0.08, y1 + 0.2, 0.18)[1]}" r="5.5" class="shrub"/>`;
@@ -129,14 +149,22 @@ function forSale(lot, sub) {
   return { depth: cx + cy, g: `<g class="sale" data-sub="${esc(sub.id)}">${g}</g>`, label: `<g class="sale" data-sub="${esc(sub.id)}">${label}</g>` };
 }
 
-function tree(x, y, s, kind) {
+function tree(x, y, s, kind, env = {}) {
   const base = P(x, y), top = P(x, y, 0.75 * s);
   const r = 9 * s;
   let g = `<ellipse cx="${base[0] + 7 * s}" cy="${base[1] + 1}" rx="${r * 1.05}" ry="${r * 0.42}" class="shadow"/>`;
   g += `<line x1="${base[0]}" y1="${base[1]}" x2="${top[0]}" y2="${top[1]}" class="trunk" stroke-width="${2.2 * s}"/>`;
+  if (env.season === 'winter' && kind !== 'cypress') {
+    const t2 = P(x, y, 1.05 * s), m = P(x, y, 0.55 * s);
+    g = g.replace(/<line[^>]*class="trunk"[^>]*\/>/, '');
+    g += `<path d="M${base[0]},${base[1]} L${t2[0]},${t2[1]} M${m[0]},${m[1]} l${-r * .75},${-r * .8} M${m[0]},${m[1] - r * .35} l${r * .8},${-r * .9} M${top[0]},${top[1]} l${-r * .55},${-r * .75} M${top[0]},${top[1] - r * .2} l${r * .5},${-r * .7} M${m[0] - r * .45},${m[1] - r * .48} l${-r * .35},${-r * .15} M${m[0] + r * .45},${m[1] - r * .85} l${r * .32},${-r * .2}" class="twig" stroke-width="${(1.5 * s).toFixed(2)}"/>`;
+    if (env.snow) g += `<circle cx="${m[0] - r * .55}" cy="${m[1] - r * .62}" r="${1.4 * s}" class="flake"/><circle cx="${m[0] + r * .6}" cy="${m[1] - r * 1.0}" r="${1.4 * s}" class="flake"/><circle cx="${top[0]}" cy="${t2[1] + 1}" r="${1.5 * s}" class="flake"/>`;
+    return { depth: x + y, g };
+  }
   if (kind === 'cypress') {
     g += `<ellipse cx="${top[0]}" cy="${top[1] - r * 0.9}" rx="${r * 0.55}" ry="${r * 1.45}" class="crown c"/>`;
     g += `<ellipse cx="${top[0] - r * 0.15}" cy="${top[1] - r * 1.05}" rx="${r * 0.3}" ry="${r * 1.0}" class="crown-hi"/>`;
+    if (env.snow) g += `<ellipse cx="${top[0]}" cy="${top[1] - r * 2.05}" rx="${r * 0.3}" ry="${r * 0.32}" class="flake"/>`;
   } else {
     g += `<circle cx="${top[0]}" cy="${top[1] - r * 0.55}" r="${r}" class="crown ${kind}"/>`;
     g += `<circle cx="${top[0] - r * 0.35}" cy="${top[1] - r * 0.85}" r="${r * 0.55}" class="crown-hi"/>`;
@@ -184,6 +212,7 @@ export function layout(subs, homes) {
 }
 
 export function drawScene(subs, homes, opts = {}) {
+  const env = { season: opts.season || 'summer', snow: !!opts.snow, decor: opts.decor || null, year: opts.year };
   const blocks = layout(subs, homes);
   const xEnd = Math.max(10, ...blocks.map(b => b.X0 + b.W + 1.5));
   const WX0 = -3, WX1 = xEnd + 4.2;
@@ -207,7 +236,21 @@ export function drawScene(subs, homes, opts = {}) {
   const RX = xEnd + 1.3, RY = 1;
   ground += disc(RX, RY, 2.35, 'g-walk') + disc(RX, RY, 2.0, 'g-road') + disc(RX, RY, 1.05, 'g-district') + disc(RX, RY, 0.95, 'g-lot');
   block(RX - 2.6, RY - 2.6, RX + 2.6, RY + 2.6);
-  {
+  if (env.decor === 'christmas') {
+    const b = P(RX, RY), tiers = [[30, 0], [24, 16], [17, 30], [10, 42]];
+    let g = `<ellipse cx="${b[0] + 10}" cy="${b[1] + 2}" rx="30" ry="11" class="shadow"/><rect x="${b[0] - 3}" y="${b[1] - 8}" width="6" height="9" class="trunk-f"/>`;
+    for (const [w, up] of tiers) g += `<polygon points="${b[0] - w},${b[1] - 6 - up} ${b[0] + w},${b[1] - 6 - up} ${b[0]},${b[1] - 34 - up}" class="xtree"/><polygon points="${b[0]},${b[1] - 6 - up} ${b[0] + w},${b[1] - 6 - up} ${b[0]},${b[1] - 34 - up}" class="xtree-r"/>`;
+    const cols = ['#ff4d4d', '#ffd34d', '#4dd2ff', '#ffffff', '#ff8adf'];
+    for (let i = 0; i < 26; i++) {
+      const tier = tiers[i % 4], fy = (i * 0.618) % 1, yy = b[1] - 8 - tier[1] - fy * 24, half = tier[0] * (1 - fy * 0.85), xx = b[0] + ((i * 0.37) % 1 * 2 - 1) * half * 0.8, c = cols[i % cols.length];
+      g += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="1.7" fill="${c}" class="xl"/>`;
+      light += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="5" fill="${c}" class="xlg" style="animation-delay:${(i * 0.29 % 2).toFixed(2)}s"/>`;
+    }
+    g += `<path d="M${b[0]},${b[1] - 84} l2.4,5 5.4,.6 -4,3.7 1.1,5.3 -4.9,-2.7 -4.9,2.7 1.1,-5.3 -4,-3.7 5.4,-.6z" class="star"/>`;
+    light += `<circle cx="${b[0]}" cy="${b[1] - 79}" r="20" class="halo"/>`;
+    for (const [dx, w, c] of [[-20, 9, '#d33b3b'], [14, 8, '#2e8fe0'], [-6, 7, '#e9c77b']]) g += `<rect x="${b[0] + dx}" y="${b[1] - 4}" width="${w}" height="${w * 0.8}" rx="1" fill="${c}"/><rect x="${b[0] + dx + w / 2 - 0.8}" y="${b[1] - 4}" width="1.6" height="${w * 0.8}" fill="#fff" opacity=".8"/>`;
+    objs.push({ depth: RX + RY, g });
+  } else {
     let g = disc(RX, RY, 0.62, 'stone', 0.0) + disc(RX, RY, 0.62, 'stone-top', 0.16) + disc(RX, RY, 0.5, 'water', 0.161);
     const a = P(RX, RY, 0.16), b = P(RX, RY, 0.75);
     g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="jet"/><circle cx="${b[0]}" cy="${b[1]}" r="3.2" class="spray"/>`;
@@ -232,7 +275,7 @@ export function drawScene(subs, homes, opts = {}) {
       ground += tile(lot.x0, lot.y0, lot.x1, lot.y1, 'g-lot');
       ground += tile(lot.x0, lot.y1 - 0.06, lot.x1, lot.y1, 'g-curb', 0.001);
       if (lot.home) {
-        const hs = house(lot.home, lot);
+        const hs = house(lot.home, lot, env);
         const href = esc(lot.home.url), id = esc(lot.home.id);
         const a = (inner, cls = '') => `<a class="home ${cls}" href="${href}" target="_blank" rel="noopener" data-id="${id}" aria-label="Open ${esc(lot.home.name)}">${inner}</a>`;
         objs.push({ depth: hs.depth, g: a(`<g>${hs.g}</g>`) });
@@ -293,6 +336,16 @@ export function drawScene(subs, homes, opts = {}) {
     g += `<path d="M${L[0]},${L[1] + 7} Q${M[0]},${M[1] - 9} ${R[0]},${R[1] + 7}" class="arch thin"/>`;
     g += poly([P(GX, 2.4, 2.2), P(GX, -0.4, 2.2), P(GX, -0.4, 2.78), P(GX, 2.4, 2.78)], 'arch-plate');
     g += `<text class="arch-text" transform="${planeX(GX, 1, 2.49)}">THE AVENUE</text>`;
+    if (env.decor === 'christmas') {
+      g += `<path d="M${L[0]},${L[1] + 3} Q${M[0]},${M[1] - 12} ${R[0]},${R[1] + 3}" class="garland"/>`;
+      for (const t of [0.12, 0.88]) { const x = (1 - t) ** 2 * L[0] + 2 * (1 - t) * t * M[0] + t * t * R[0], y = (1 - t) ** 2 * (L[1] + 3) + 2 * (1 - t) * t * (M[1] - 12) + t * t * (R[1] + 3); g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" class="bow"/>`; }
+      for (const y of [-0.6, 2.6]) { const w = P(GX, y, 1.2); g += `<circle cx="${w[0] + 6}" cy="${w[1]}" r="6" class="wreath big"/><circle cx="${w[0] + 6}" cy="${w[1] + 5}" r="2" class="bow"/>`; }
+    }
+    if (env.decor === 'newyear') {
+      g += poly([P(GX, 2.05, 1.42), P(GX, -0.05, 1.42), P(GX, -0.05, 1.82), P(GX, 2.05, 1.82)], 'ny-plate');
+      g += `<text class="ny-text" transform="${planeX(GX, 1, 1.62)}">HAPPY ${esc(env.year || '')}</text>`;
+      light += poly([P(GX, 2.05, 1.42), P(GX, -0.05, 1.42), P(GX, -0.05, 1.82), P(GX, 2.05, 1.82)], 'ny-glow');
+    }
     signs += g;
     for (const y of [-0.6, 2.6]) { const p = P(GX, y, 2.0); light += `<circle cx="${p[0]}" cy="${p[1]}" r="18" class="halo"/><circle cx="${p[0]}" cy="${p[1]}" r="2.6" class="bulb"/>`; signs += `<circle cx="${p[0]}" cy="${p[1]}" r="2.4" class="lantern"/>`; }
   }
@@ -308,12 +361,12 @@ export function drawScene(subs, homes, opts = {}) {
   const kinds = ['a', 'b', 'cypress', 'a', 'b'];
   for (let i = 0; i < 260; i++) {
     const x = WX0 + 0.6 + rand() * (WX1 - WX0 - 1.2), y = WY0 + 0.6 + rand() * (WY1 - WY0 - 1.2);
-    if (free(x, y, 0.5)) { objs.push(tree(x, y, 0.8 + rand() * 0.45, kinds[(rand() * 5) | 0])); block(x - 0.5, y - 0.5, x + 0.5, y + 0.5); }
+    if (free(x, y, 0.5)) { objs.push(tree(x, y, 0.8 + rand() * 0.45, kinds[(rand() * 5) | 0], env)); block(x - 0.5, y - 0.5, x + 0.5, y + 0.5); }
   }
   for (let i = 0; i < 420; i++) {
     const x = WX0 - F - 6 + rand() * (WX1 - WX0 + 2 * F + 6), y = WY0 - F + 0.5 + rand() * (WY1 - WY0 + 2 * F - 1);
     if (inWall(x, y) || (x > WX0 - 0.8 && x < WX1 + 0.8 && y > WY0 - 0.8 && y < WY1 + 0.8)) continue;
-    if (free(x, y, 0.6)) { objs.push(tree(x, y, 0.85 + rand() * 0.6, kinds[(rand() * 5) | 0])); block(x - 0.7, y - 0.7, x + 0.7, y + 0.7); }
+    if (free(x, y, 0.6)) { objs.push(tree(x, y, 0.85 + rand() * 0.6, kinds[(rand() * 5) | 0], env)); block(x - 0.7, y - 0.7, x + 0.7, y + 0.7); }
   }
 
   objs.sort((a, b) => a.depth - b.depth);

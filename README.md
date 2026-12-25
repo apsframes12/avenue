@@ -7,4 +7,8 @@ A private, gated neighborhood where every app is a home. Tap a home to open the 
 - **Subdivisions:** groups of homes (Legacy Row, The Hideaway). Add or rename them in Edit mode or in `js/homes.js`.
 - **Lock:** the first visit on each device asks you to choose a passcode. Only a scrambled (salted PBKDF2) copy is kept, on that device. It keeps the screen closed to anyone picking up your device; the list of links itself lives in this public repo, and each app keeps its own sign-in.
 
+- **Living sky:** the sky, sun and light follow the time you open it (sunrise, bright afternoon, sunset, night). Weather comes from Open-Meteo for where you are (Prosper, TX until you allow location); location stays on the device. The land follows the season, and snow shows when it's snowing.
+- **Holidays:** decor by date from `js/holidays.js` (Christmas, then New Year's Dec 27 to Feb 28). Add a line to add one.
+- **Preview a look:** add `?hour=18&wx=rain&season=winter&snow=1&decor=newyear` to the address.
+
 No database, no accounts, no cost. Hosted on GitHub Pages.

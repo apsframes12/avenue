@@ -227,3 +227,63 @@ fieldset { border: 0; padding: 0; margin: 0; } legend { font-size: 13px; font-we
 
 /* installed as an app (Dock / home screen): no browser bar, so keep clear of the notch and stop text selection */
 @media (display-mode: standalone) { body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .lock-card input { -webkit-user-select: text; user-select: text; } }
+
+/* ---------- living sky ---------- */
+body.live { background: linear-gradient(180deg, var(--sky0, #6fa8dc) 0%, var(--sky1, #b9d8f0) 45%, var(--sky2, #eef3ea) 100%); transition: background 2s linear; }
+#sky { position: fixed; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+#sky .sun { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; transition: left 2s, top 2s, opacity 2s;
+  background: radial-gradient(circle, #fffbe8 0 38%, color-mix(in srgb, #ffd27a calc(var(--warm, 0) * 100%), #fff3c4) 40% 52%, transparent 54%);
+  box-shadow: 0 0 60px 26px rgba(255, 214, 140, .45), 0 0 160px 70px rgba(255, 196, 120, .18); }
+#sky .moon { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #f4f1e6; transition: opacity 2s;
+  box-shadow: inset -9px -3px 0 0 #d9d4c4, 0 0 40px 12px rgba(220, 230, 255, .22); }
+#sky .clouds i { position: absolute; left: -30%; border-radius: 999px; background: #fff; filter: blur(14px); animation: drift linear infinite; }
+#sky .clouds i::before, #sky .clouds i::after { content: ""; position: absolute; border-radius: 50%; background: inherit; }
+#sky .clouds i::before { width: 55%; height: 140%; left: 14%; top: -55%; }
+#sky .clouds i::after { width: 40%; height: 110%; left: 48%; top: -35%; }
+#sky .clouds.heavy i { background: #c9ced6; } #sky .clouds.night i { background: #3a4152; }
+#sky .clouds.heavy.night i { background: #2b303c; }
+@keyframes drift { from { transform: translateX(0); } to { transform: translateX(170vw); } }
+#sky canvas { position: absolute; inset: 0; }
+#sky .flash { position: absolute; inset: 0; background: #eef3ff; opacity: 0; }
+#sky .flash.on { animation: flash 1.1s ease-out; }
+@keyframes flash { 0% { opacity: 0; } 6% { opacity: .55; } 12% { opacity: .08; } 18% { opacity: .4; } 100% { opacity: 0; } }
+#sky .haze { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(220, 224, 230, .2), rgba(220, 224, 230, .75)); opacity: 0; transition: opacity 2s; }
+.bar, .zoom, .editbar, .sheet, .peek, .toast, .wx-pop { z-index: 10; }
+body.live .tint { transition: opacity 2s linear, fill 2s linear; }
+body.live .lights { transition: opacity 2s linear; }
+
+/* weather chip */
+.wx { gap: 8px; }
+.wx svg { width: 18px; height: 18px; }
+.wx-pop { position: fixed; top: 74px; right: max(18px, env(safe-area-inset-right)); width: min(300px, calc(100% - 24px)); padding: 16px; border-radius: 18px; background: rgba(13, 15, 19, .94); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, .4); font-size: 13.5px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.wx-pop .big { display: flex; align-items: baseline; gap: 10px; } .wx-pop .big b { font: 400 40px/1 var(--serif); }
+.wx-pop .row { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); color: var(--muted); }
+.wx-pop .row span:last-child { color: var(--ink); }
+.wx-pop button { margin-top: 10px; width: 100%; height: 38px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255, 255, 255, .06); font-weight: 600; }
+.wx-pop .note { margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.4; }
+@media (max-width: 640px) { .wx span { display: inline !important; } .wx { width: auto !important; padding: 0 12px !important; } }
+
+/* ---------- seasons ---------- */
+.s-winter .g-field { fill: #b6ba92; } .s-winter .g-land { fill: #a9b388; } .s-winter .g-district { fill: #a2ad82; } .s-winter .g-lot { fill: #b9bf98; }
+.s-winter .shrub { fill: #5b7a4a; } .s-winter .shrub.b { fill: #6b8655; }
+.twig { stroke: #6e5a47; stroke-linecap: round; fill: none; }
+.s-winter .crown.c { fill: #3f6340; }
+.s-fall .crown.a { fill: #d9822b; } .s-fall .crown.b { fill: #c4532f; } .s-fall .g-land { fill: #a9b47e; } .s-fall .g-field { fill: #b8b98a; }
+.s-spring .crown.b { fill: #f1a7c3; } .s-spring .g-land { fill: #9fc47f; } .s-spring .g-lot { fill: #b1d08f; }
+.s-snow .g-field { fill: #e9eef2; } .s-snow .g-land { fill: #f1f4f7; } .s-snow .g-district { fill: #e6ecf0; } .s-snow .g-lot { fill: #f6f8fa; }
+.s-snow .g-walk, .s-snow .g-curb { fill: #dfe4e8; } .s-snow .hedge-t, .s-snow .wall-t, .s-snow .pier-t, .s-snow .cap-t, .s-snow .stone-top { fill: #fbfcfd; }
+.s-snow .shrub, .s-snow .shrub.b { fill: #d9e2dc; }
+.snowcap, .flake { fill: #fbfcfd; }
+
+/* ---------- holiday decor ---------- */
+.xl { opacity: .95; }
+.xlg { opacity: .8; animation: twinkle 2s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .9; } 50% { opacity: .25; } }
+.wreath { fill: none; stroke: #2f6b3a; stroke-width: 2; } .wreath.big { stroke-width: 3; }
+.bow { fill: #d33b3b; }
+.garland { fill: none; stroke: #2f6b3a; stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 1 6; }
+.xtree { fill: #2e5f3a; } .xtree-r { fill: #244d2f; } .trunk-f { fill: #6b4f35; }
+.star { fill: #ffd34d; stroke: #fff1b8; stroke-width: .6; }
+.ny-plate { fill: #15171b; stroke: #ffd36b; stroke-width: .8; }
+.ny-text { font: 700 8px var(--ui); fill: #ffd36b; text-anchor: middle; dominant-baseline: middle; letter-spacing: .22em; }
+.ny-glow { fill: #ffd36b; opacity: .25; filter: url(#soft); }

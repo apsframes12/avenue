@@ -1,11 +1,14 @@
 // The Avenue — page logic: lock, map, pan/zoom, editing, directory.
-import { SUBDIVISIONS, HOMES } from './homes.js?v=3';
-import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=3';
-import { drawScene, esc, isLight } from './scene.js?v=3';
+import { SUBDIVISIONS, HOMES } from './homes.js?v=4';
+import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=4';
+import { drawScene, esc, isLight } from './scene.js?v=4';
+import { locate, savedPlace, weather, season, sky as skyState, LABEL } from './env.js?v=4';
+import { createSky } from './fx.js?v=4';
+import { holidayOn } from './holidays.js?v=4';
 
 const $ = id => document.getElementById(id);
 const body = document.body, svg = $('map'), world = $('world');
-const LOCAL = 'avenue.v1.local', LOCK = 'avenue.v1.lock', SKY = 'avenue.v1.sky', OPEN = 'avenue.v1.open';
+const LOCAL = 'avenue.v1.local', LOCK = 'avenue.v1.lock', SKY = 'avenue.v2.sky', OPEN = 'avenue.v1.open';
 const SWATCHES = ['#c8ff3d', '#2e8fe0', '#ff4d2e', '#ff9a3c', '#e9c77b', '#8b5cf6', '#ec4899', '#14b8a6', '#f4f1ea', '#2b2f36'];
 
 /* ---------------- data: shared list + this device's changes ---------------- */
@@ -25,43 +28,101 @@ function homes() {
 }
 const slug = s => (s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x') + '-' + Math.random().toString(36).slice(2, 6);
 
-/* ---------------- sky ---------------- */
-const SKY_ICONS = {
-  auto: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path d="M15 15l5 5" stroke-width="1.4"/>',
-  day: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  night: '<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',
+/* ---------------- living sky: time, weather, season, holidays ---------------- */
+const Q = new URLSearchParams(location.search);            // preview: ?hour=18.5&wx=rain&season=winter&snow=1&decor=newyear
+const WXI = {
+  clear: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>',
+  moon: '<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',
+  partly: '<path d="M8 4.5v1.3M3.5 9H4.8M4.8 5.8l.9.9M11.2 5.8l-.9.9"/><path d="M5.6 11.3A3.2 3.2 0 0110.9 7.6"/><path d="M8 19h9a3.5 3.5 0 000-7 5 5 0 00-9.6 1.6A2.7 2.7 0 008 19z"/>',
+  overcast: '<path d="M7 19h10a4 4 0 000-8 5.5 5.5 0 00-10.6 1.8A3.1 3.1 0 007 19z"/>',
+  fog: '<path d="M4 9h16M3 13h18M5 17h14"/>',
+  drizzle: '<path d="M7 15h10a3.6 3.6 0 000-7.2 5 5 0 00-9.6 1.6A2.8 2.8 0 007 15z"/><path d="M9 18l-.6 1.5M13 18l-.6 1.5M17 18l-.6 1.5"/>',
+  rain: '<path d="M7 14h10a3.6 3.6 0 000-7.2 5 5 0 00-9.6 1.6A2.8 2.8 0 007 14z"/><path d="M8.5 17l-1.2 3M12.5 17l-1.2 3M16.5 17l-1.2 3"/>',
+  snow: '<path d="M7 14h10a3.6 3.6 0 000-7.2 5 5 0 00-9.6 1.6A2.8 2.8 0 007 14z"/><circle cx="8.5" cy="18" r=".9"/><circle cx="12" cy="20" r=".9"/><circle cx="15.5" cy="18" r=".9"/>',
+  storm: '<path d="M7 13.5h10a3.6 3.6 0 000-7.2 5 5 0 00-9.6 1.6A2.8 2.8 0 007 13.5z"/><path d="M12.5 15l-2 3.5h3l-2 3.5"/>',
 };
-function timeOfDay() {
-  const h = new Date().getHours() + new Date().getMinutes() / 60;
-  if (h >= 7 && h < 17) return 'day';
-  if ((h >= 17 && h < 19) || (h >= 6 && h < 7)) return 'dusk';
-  return 'night';
+const sky = createSky($('sky'));
+let place = savedPlace() || { lat: 33.236, lon: -96.801, name: 'Prosper, TX', fallback: true };
+let wx = null, envState = null, envKey = '', skyMode = localStorage.getItem(SKY) || 'live';
+if (!['live', 'day', 'night'].includes(skyMode)) skyMode = 'live';
+
+function now() {
+  const d = new Date();
+  if (Q.has('hour')) { const h = +Q.get('hour'); d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); }
+  return d;
 }
-function applySky() {
-  const mode = localStorage.getItem(SKY) || 'auto';
-  const t = mode === 'auto' ? timeOfDay() : mode;
-  body.classList.remove('t-day', 't-dusk', 't-night', 't-dark'); body.classList.add('t-' + t);
-  $('skyIcon').innerHTML = SKY_ICONS[mode] || SKY_ICONS.auto;
-  $('btnSky').setAttribute('aria-label', mode === 'auto' ? 'Sky follows the time' : mode === 'day' ? 'Always day' : 'Always night');
-  $('btnSky').title = $('btnSky').getAttribute('aria-label');
-  const h = new Date().getHours();
-  $('hello').textContent = (h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', Avy';
+function fakeWx() {
+  const map = { clear: 0, partly: 2, overcast: 3, fog: 45, drizzle: 53, rain: 63, snow: 73, storm: 95 };
+  return Q.has('wx') ? { ...(wx || {}), code: map[Q.get('wx')] ?? 0, cloud: Q.get('wx') === 'clear' ? 0 : 90, temp: wx?.temp ?? 41, wind: 8 } : wx;
 }
-$('btnSky').onclick = () => {
-  const order = ['auto', 'day', 'night'], cur = localStorage.getItem(SKY) || 'auto';
-  const next = order[(order.indexOf(cur) + 1) % 3]; localStorage.setItem(SKY, next); applySky();
-  toast(next === 'auto' ? 'Sky follows the time of day' : next === 'day' ? 'Always daytime' : 'Always night');
-};
-setInterval(applySky, 5 * 60 * 1000);
+function updateEnv() {
+  const d = now(), w = fakeWx();
+  const st = skyState(d, w, skyMode);
+  let { season: se, snow } = season(d, place.lat, w);
+  if (Q.has('season')) se = Q.get('season');
+  if (Q.has('snow')) snow = Q.get('snow') === '1';
+  const hol = Q.has('decor') ? { id: Q.get('decor'), name: Q.get('decor'), decor: Q.get('decor'), year: d.getMonth() >= 10 ? d.getFullYear() + 1 : d.getFullYear() } : holidayOn(d);
+  const night = st.lights > 0.5;
+  const fireworks = hol?.decor === 'newyear' && night && (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 7) || Q.has('decor'));
+  envState = { ...st, season: se, snow, holiday: hol, wind: w?.wind || 0, temp: w?.temp, fireworks };
+  // body look
+  const root = document.documentElement.style;
+  root.setProperty('--sky0', st.sky[0]); root.setProperty('--sky1', st.sky[1]); root.setProperty('--sky2', st.sky[2]);
+  body.classList.toggle('t-night', night); body.classList.toggle('t-day', !night); body.classList.remove('t-dusk', 't-dark');
+  for (const c of ['s-winter', 's-spring', 's-summer', 's-fall', 's-snow']) body.classList.remove(c);
+  body.classList.add('s-' + se); if (snow) body.classList.add('s-snow');
+  applyLight();
+  sky.set(envState);
+  // chip
+  const icon = st.kind === 'clear' ? (night ? 'moon' : 'clear') : st.kind === 'partly' && night ? 'overcast' : st.kind;
+  $('wxIcon').innerHTML = WXI[icon] || WXI.clear;
+  $('wxTemp').textContent = envState.temp != null ? Math.round(envState.temp) + '°' : '--°';
+  const h = d.getHours();
+  $('hello').textContent = (hol && hol.decor === 'christmas' && d.getMonth() === 11 && d.getDate() === 25 ? 'Merry Christmas' : hol && hol.decor === 'newyear' && d.getMonth() === 0 && d.getDate() === 1 ? 'Happy New Year' : h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', Avy';
+  // redraw the land only when the season, snow or decor changes
+  const key = [se, snow, hol?.decor || '', hol?.year || ''].join('|');
+  if (key !== envKey) { envKey = key; if (scene) render(); }
+  if (!$('wxPop').hidden) fillWx();
+}
+function applyLight() {
+  const tint = svg.querySelector('.tint'), lights = svg.querySelector('.lights');
+  if (!tint || !envState) return;
+  tint.style.fill = envState.tint; tint.style.opacity = envState.a.toFixed(3);
+  lights.style.opacity = Math.max(envState.lights, envState.holiday ? 0.35 : 0).toFixed(3);
+}
+async function refreshWeather(ask = false) {
+  if (ask) place = await locate({ ask: true });
+  try { wx = await weather(place); } catch { /* offline: keep the clock-only sky */ }
+  updateEnv();
+}
+const fmtT = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function fillWx() {
+  const e = envState || {}, hol = e.holiday;
+  $('wxPop').innerHTML = `<div class="big"><b>${e.temp != null ? Math.round(e.temp) + '°' : '--°'}</b><span>${esc(LABEL[e.kind] || 'Clear')}</span></div>
+    <div class="row"><span>Place</span><span>${esc(place.fallback ? 'Prosper, TX' : place.name)}</span></div>
+    <div class="row"><span>Season</span><span>${esc((e.snow ? 'Snowy ' : '') + (e.season || ''))}</span></div>
+    <div class="row"><span>Sunrise · Sunset</span><span>${e.sunrise ? fmtT(e.sunrise) + ' · ' + fmtT(e.sunset) : '--'}</span></div>
+    ${hol ? `<div class="row"><span>Decor</span><span>${esc(hol.name)}</span></div>` : ''}
+    <div class="seg" style="margin-top:12px">${['live', 'day', 'night'].map(m => `<button type="button" data-sky="${m}" class="${skyMode === m ? 'on' : ''}">${m === 'live' ? 'Live' : m === 'day' ? 'Day' : 'Night'}</button>`).join('')}</div>
+    <button type="button" id="wxLoc">${place.fallback ? 'Use my location' : 'Update my location'}</button>
+    <p class="note">${wx ? 'Weather from Open-Meteo.' : "Couldn't reach the weather service, so it's showing the time of day only."} Your location stays on this device.</p>`;
+  $('wxPop').querySelectorAll('[data-sky]').forEach(b => b.onclick = () => { skyMode = b.dataset.sky; localStorage.setItem(SKY, skyMode); updateEnv(); });
+  $('wxLoc').onclick = () => { $('wxLoc').textContent = 'Finding you…'; refreshWeather(true); };
+}
+$('btnWx').onclick = () => { const p = $('wxPop'); p.hidden = !p.hidden; if (!p.hidden) fillWx(); };
+setInterval(updateEnv, 60 * 1000);
+setInterval(() => refreshWeather(false), 15 * 60 * 1000);
 
 /* ---------------- map + pan/zoom ---------------- */
 let scene = null, vb = null, gateOpen = false;
 function render(keepView = true) {
   const shut = !gateOpen;
-  scene = drawScene(shut ? [] : subs(), shut ? [] : homes());
+  const e = envState || {};
+  scene = drawScene(shut ? [] : subs(), shut ? [] : homes(), { season: e.season, snow: e.snow, decor: e.holiday?.decor, year: e.holiday?.year });
   svg.innerHTML = scene.svg;
   if (!keepView || !vb) vb = fitTo(home());
   setVB(vb);
+  applyLight();
   renderDir();
 }
 function aspect() { return world.clientWidth / Math.max(1, world.clientHeight); }
@@ -90,7 +151,8 @@ function zoomAt(f, cx = world.clientWidth / 2, cy = world.clientHeight / 2) {
 $('zIn').onclick = () => zoomAt(1.3); $('zOut').onclick = () => zoomAt(1 / 1.3); $('zFit').onclick = () => setVB(fitTo(home()));
 function home() { return aspect() < 0.9 ? scene.core : scene.focus; }
 addEventListener('resize', () => { if (scene) setVB(vb); });
-world.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY); }, { passive: false });
+// scroll forward zooms in, scroll back zooms out (Avy's preference); a trackpad pinch works the usual way
+world.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(e.ctrlKey ? -e.deltaY * 0.01 : e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
 
 const ptrs = new Map(); let dragged = false, start = null, pinch = null;
 world.addEventListener('pointerdown', e => {
@@ -293,7 +355,8 @@ function showLock() {
 }
 function unlock() {
   sessionStorage.setItem(OPEN, '1');
-  gateOpen = true; render(false);                                   // homes are only drawn once the gate opens
+  gateOpen = true; render(false);
+  refreshWeather(true);                                   // homes are only drawn once the gate opens
   requestAnimationFrame(() => requestAnimationFrame(() => body.classList.remove('locked')));
 }
 function fail(msg) { $('lockErr').textContent = msg; const c = document.querySelector('.lock-card'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
@@ -318,10 +381,11 @@ $('lockReset').onclick = () => {
   local = { homes: {}, removed: [], subs: {}, subRemoved: [] }; render(false); showLock();
 };
 $('btnLock').onclick = () => { sessionStorage.removeItem(OPEN); showLock(); };
-addEventListener('keydown', e => { if (e.key === 'Escape') { $('dir').hidden = true; peek.hidden = true; } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { $('dir').hidden = true; peek.hidden = true; $('wxPop').hidden = true; } });
 
 /* ---------------- start ---------------- */
-applySky();
+updateEnv();
+refreshWeather(false);
 buildPickers();
 if (sessionStorage.getItem(OPEN) === '1' && readLock()) unlock(); else showLock();
 document.fonts?.ready.then(() => render());
