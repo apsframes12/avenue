@@ -1,9 +1,10 @@
 // The Avenue — draws the neighborhood as an isometric SVG.
 // Pure function of (subdivisions, homes): returns { svg, viewBox }.
-import { ICONS, LOGOS } from './icons.js?v=11';
-import { landscape } from './landscape.js?v=11';
+import { ICONS, LOGOS } from './icons.js?v=12';
+import { landscape } from './landscape.js?v=12';
 
 const TW = 56, TH = 28, ZH = 30;            // tile width/height, height scale
+const CITY = { plaza: 2.3, row: 5.6 };        // how far downtown sits back from the avenue, and its block length
 const GATE_X = -3;                          // the wall's west side, where the main gate stands
 const P = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
 const pts = a => a.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
@@ -59,19 +60,11 @@ function house(home, lot, env = {}) {
   const glass = 'glass', frame = shade(color, -0.5);
   let g = '', light = '';
   const win = (svg) => { g += svg.replace('/>', ' class="win"/>'); light += svg.replace('/>', ' class="glow"/>'); };
-  const string = (pa, pb, n0 = 0) => {                 // holiday string lights between two 3D points
-    if (!env.decor) return;
-    const cols = env.decor === 'christmas' ? ['#ff4d4d', '#ffd34d', '#4dd2ff', '#5dff8a'] : ['#ffe9a8', '#ffffff', '#ffcf5a'];
-    const a = P(...pa), b = P(...pb), n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6));
-    for (let i = 0; i <= n; i++) {
-      const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n + Math.sin(i / n * Math.PI) * 1.5, c = cols[(i + n0) % cols.length];
-      g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" fill="${c}" class="xl"/>`;
-      light += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${c}" class="xlg" style="animation-delay:${((i * 0.37) % 2).toFixed(2)}s"/>`;
-    }
-  };
+  const string = (pa, pb, n0 = 0) => { const l = lightString(env, pa, pb, n0); g += l.g; light += l.light; };
 
   // lawn details: path to the street, shadow, then the house
   g += tile(dx - 0.2, y1, dx + 0.2, lot.street, 'g-path', 0.002);
+  if (lot.pathTo != null) g += tile(Math.min(dx - 0.2, lot.pathTo), lot.street - 0.3, Math.max(dx + 0.2, lot.pathTo), lot.street, 'g-path', 0.002);
   const sh = 0.55 + h * 0.5;
   g += poly([P(x1, y0), P(x1 + sh, y0 - sh * 0.35), P(x1 + sh, y1 - sh * 0.35), P(x1, y1)], 'shadow');
 
@@ -137,6 +130,28 @@ function house(home, lot, env = {}) {
   g += `<circle cx="${P(x1 - 0.1, y1 + 0.22)[0]}" cy="${P(x1 - 0.1, y1 + 0.22, 0.16)[1]}" r="6.5" class="shrub b"/>`;
 
   const peak = home.style === 'modern' ? P((x0 + x1) / 2, ym, h + 0.12) : P((x0 + x1) / 2, ym, top);
+  return { depth: (x0 + x1) / 2 + ym, g, light, ...pin(home, lot, peak) };
+}
+
+// holiday string lights between two 3D points
+function lightString(env, pa, pb, n0 = 0) {
+  let g = '', light = '';
+  const items = [];
+  if (!env.decor) return { g, light, items };
+  const cols = env.decor === 'christmas' ? ['#ff4d4d', '#ffd34d', '#4dd2ff', '#5dff8a'] : ['#ffe9a8', '#ffffff', '#ffcf5a'];
+  const a = P(...pa), b = P(...pb), n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6));
+  for (let i = 0; i <= n; i++) {
+    const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n + Math.sin(i / n * Math.PI) * 1.5, c = cols[(i + n0) % cols.length];
+    g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" fill="${c}" class="xl"/>`;
+    const glow = `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${c}" class="xlg" style="animation-delay:${((i * 0.37) % 2).toFixed(2)}s"/>`;
+    light += glow; items.push([x, y, glow]);
+  }
+  return { g, light, items };
+}
+
+// the app's mark floating over its roof, and its name plate at the curb
+function pin(home, lot, peak) {
+  const color = /^#[0-9a-f]{6}$/i.test(home.color) ? home.color : '#c8ff3d';
   const anchor = [peak[0], peak[1] - 34];
   const ink = isLight(color) ? '#111214' : '#ffffff';
   const badge = `<line x1="${anchor[0]}" y1="${anchor[1] + 18}" x2="${peak[0]}" y2="${peak[1] - 3}" class="stem"/>
@@ -146,12 +161,102 @@ ${LOGOS[home.logo] ? `<rect x="-19" y="-19" width="38" height="38" rx="11" class
       <rect x="-18" y="-18" width="36" height="36" rx="10" class="badge-sheen"/>
       <svg x="-11" y="-11" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[home.icon] || ICONS.spark}</svg>`}
     </g></g>`;
-  const lp = P((lx0 + lx1) / 2 + 0.25, ly1 + 0.05);
+  const lp = P((lot.x0 + lot.x1) / 2 + 0.25, lot.y1 + 0.05);
   const w = Math.max(54, home.name.length * 6.4 + 22);
   const label = `<g class="plate" transform="translate(${lp[0].toFixed(1)} ${(lp[1] + 4).toFixed(1)})"><rect x="${-w / 2}" y="-10" width="${w}" height="20" rx="10"/><text y="0.5">${esc(home.name)}</text></g>`;
-  return { depth: (x0 + x1) / 2 + ym, g, light, badge, label };
+  return { badge, label };
 }
 
+// Lights are painted over the whole map, so one behind a building would shine through it.
+// covers(): is a screen point inside the outline of the box [x0, y0, x1, y1, h]?
+const covers = ([x0, y0, x1, y1, h], px, py) => {
+  const u = px / (TW / 2), v = py / (TH / 2);
+  return Math.max(2 * x0 - u, 2 * y0 + u, v) < Math.min(2 * x1 - u, 2 * y1 + u, v + h * 2 * ZH / TH);
+};
+const midOf = q => [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2];
+
+// Downtown: the same homes drawn as office towers. The house style picks the shape.
+const TOWER = {
+  modern:  { w: 1.9,  d: 1.7, h: 4.1, glass: '#5f7f92' },    // glass slab with a crown band
+  classic: { w: 1.9,  d: 1.7, h: 3.7, glass: '#7f93a3' },    // steps back twice toward the top
+  tall:    { w: 1.75, d: 1.6, h: 4.9, glass: '#566a7d' },    // slim, with a slanted top
+};
+function tower(home, lot, env = {}) {
+  const T = TOWER[home.style] || TOWER.classic, h = T.h * (lot.row ? 0.6 : 1);   // front rows stay lower, so they don't hide the ones behind
+  const color = /^#[0-9a-f]{6}$/i.test(home.color) ? home.color : '#c8ff3d';
+  const x0 = lot.x0 + (lot.x1 - lot.x0 - T.w) / 2, x1 = x0 + T.w, y0 = lot.y0 + 0.5, y1 = y0 + T.d, xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
+  const lit = rng([...String(home.id)].reduce((n, c) => n * 31 + c.charCodeAt(0) | 0, 7));
+  let g = '';
+  const lights = [], glow = (q, cls) => lights.push([...midOf(q), poly(q, cls)]);
+  const string = (a, b, n0) => { const l = lightString(env, a, b, n0); g += l.g; lights.push(...l.items); };
+  // a glass block: floor-to-ceiling panes with a slim floor line between storeys
+  const block = (ax, ay, bx, by, z0, z1) => {
+    const body = shade(T.glass, -0.42), n = Math.max(1, Math.round((z1 - z0) / 0.36)), fh = (z1 - z0) / n;
+    g += box(ax, ay, bx, by, z0, z1, { l: body, r: shade(body, -0.25), t: '#c3c8cc' });
+    const nx = Math.round((bx - ax) / 0.33), ny = Math.round((by - ay) / 0.33), px = (bx - ax) / nx, py = (by - ay) / ny;
+    for (let f = 0; f < n; f++) {
+      const a = z0 + f * fh + 0.06, b = z0 + (f + 1) * fh - 0.03, sky = f / n * 0.3;
+      for (let i = 0; i < nx; i++) { const q = [P(ax + i * px + 0.03, by, a), P(ax + (i + 1) * px - 0.03, by, a), P(ax + (i + 1) * px - 0.03, by, b), P(ax + i * px + 0.03, by, b)]; g += poly(q, shade(T.glass, 0.12 + sky)); if (lit() > 0.42) glow(q, 'win-lit warm'); }
+      for (let i = 0; i < ny; i++) { const q = [P(bx, ay + i * py + 0.03, a), P(bx, ay + (i + 1) * py - 0.03, a), P(bx, ay + (i + 1) * py - 0.03, b), P(bx, ay + i * py + 0.03, b)]; g += poly(q, shade(T.glass, -0.14 + sky)); if (lit() > 0.5) glow(q, 'win-lit warm'); }
+    }
+  };
+  const trim = (ax, ay, bx, by, z, t = 0.14, o = 0.04) => { g += box(ax - o, ay - o, bx + o, by + o, z, z + t, { l: color, r: shade(color, -0.24), t: shade(color, 0.2) }); };
+  const roof = (ax, ay, bx, by, z) => { g += tile(ax + 0.08, ay + 0.08, bx - 0.08, by - 0.08, env.snow ? 'snowcap' : 'hw-roof', z); };
+
+  g += tile(lot.x0 + 0.15, lot.y0 + 0.2, lot.x1 - 0.15, lot.y1 - 0.12, 'g-plaza', 0.002);
+  g += tile(xm - 0.35, y1, xm + 0.35, lot.street, 'g-path', 0.003);
+  g += poly([P(x1, y0), P(x1 + 1.5, y0 - 0.5), P(x1 + 1.5, y1 - 0.5), P(x1, y1)], 'shadow');
+  // lobby: a stone base with a wide lit entrance and a canopy in the app colour
+  g += box(x0 - 0.06, y0 - 0.06, x1 + 0.06, y1 + 0.06, 0, 0.5, { l: 'stone', r: 'stone-d', t: 'stone-top' });
+  const door = onFront(y1 + 0.06, xm - 0.42, xm + 0.42, 0, 0.36, 'glass');
+  g += door + onSide(x1 + 0.06, y0 + 0.25, y1 - 0.25, 0.1, 0.38, 'glass');
+  glow([P(xm - 0.42, y1 + 0.06, 0), P(xm + 0.42, y1 + 0.06, 0), P(xm + 0.42, y1 + 0.06, 0.36), P(xm - 0.42, y1 + 0.06, 0.36)], 'glow');
+  glow([P(x1 + 0.06, y0 + 0.25, 0.1), P(x1 + 0.06, y1 - 0.25, 0.1), P(x1 + 0.06, y1 - 0.25, 0.38), P(x1 + 0.06, y0 + 0.25, 0.38)], 'glow');
+  g += box(xm - 0.52, y1 + 0.06, xm + 0.52, y1 + 0.34, 0.38, 0.45, { l: color, r: shade(color, -0.24), t: shade(color, 0.2) });
+
+  let peakZ;
+  if (home.style === 'modern') {
+    block(x0, y0, x1, y1, 0.5, h);
+    trim(x0, y0, x1, y1, h, 0.3); roof(x0, y0, x1, y1, h + 0.3);
+    g += box(xm - 0.35, ym - 0.4, xm + 0.3, ym + 0.1, h + 0.3, h + 0.52, { l: '#b9bec3', r: '#969ca2', t: env.snow ? 'snowcap' : '#d2d6d9' });
+    string([x0, y1, h + 0.3], [x1, y1, h + 0.3]); string([x1, y1, h + 0.3], [x1, y0, h + 0.3], 1);
+    peakZ = h + 0.4;
+  } else if (home.style === 'tall') {
+    const lo = h - 0.55;
+    block(x0, y0, x1, y1, 0.5, lo);
+    // one slanted roof plane, rising to the back
+    g += poly([P(x1, y0, lo), P(x1, y1, lo), P(x1, y0, h + 0.35)], shade(T.glass, -0.35));
+    g += poly([P(x0, y0, h + 0.35), P(x1, y0, h + 0.35), P(x1, y1, lo), P(x0, y1, lo)], color);
+    if (env.snow) g += poly([P(x0, y0, h + 0.35), P(x1, y0, h + 0.35), P(x1, ym, (lo + h + 0.35) / 2), P(x0, ym, (lo + h + 0.35) / 2)], 'snowcap');
+    g += onFront(y1, x0, x1, lo - 0.1, lo, shade(color, -0.2)) + onSide(x1, y0, y1, lo - 0.1, lo, shade(color, -0.4));
+    string([x0, y1, lo], [x1, y1, lo]); string([x1, y1, lo], [x1, y0, h + 0.35], 2);
+    peakZ = h;
+  } else {
+    const z1 = 0.5 + (h - 0.5) * 0.52, z2 = 0.5 + (h - 0.5) * 0.82, a = 0.2, b = 0.42;
+    block(x0, y0, x1, y1, 0.5, z1); trim(x0, y0, x1, y1, z1, 0.1); roof(x0, y0, x1, y1, z1 + 0.1);
+    block(x0 + a, y0 + a, x1 - a, y1 - a, z1 + 0.1, z2); trim(x0 + a, y0 + a, x1 - a, y1 - a, z2, 0.1); roof(x0 + a, y0 + a, x1 - a, y1 - a, z2 + 0.1);
+    block(x0 + b, y0 + b, x1 - b, y1 - b, z2 + 0.1, h); trim(x0 + b, y0 + b, x1 - b, y1 - b, h, 0.16); roof(x0 + b, y0 + b, x1 - b, y1 - b, h + 0.16);
+    string([x0, y1, z1 + 0.1], [x1, y1, z1 + 0.1]); string([x1, y1, z1 + 0.1], [x1, y0, z1 + 0.1], 1);
+    string([x0 + b, y1 - b, h + 0.16], [x1 - b, y1 - b, h + 0.16]); string([x1 - b, y1 - b, h + 0.16], [x1 - b, y0 + b, h + 0.16], 1);
+    peakZ = h + 0.16;
+  }
+  if (env.decor === 'christmas') { const w = P(xm, y1 + 0.35, 0.56); g += `<circle cx="${w[0].toFixed(1)}" cy="${w[1].toFixed(1)}" r="4" class="wreath"/><circle cx="${w[0].toFixed(1)}" cy="${(w[1] + 3.4).toFixed(1)}" r="1.4" class="bow"/>`; }
+  for (const x of [x0 + 0.05, x1 - 0.05]) g += box(x - 0.16, y1 + 0.3, x + 0.16, y1 + 0.52, 0, 0.14, { l: 'stone-d', r: 'stone-dd', t: 'shrub' });
+  return { depth: xm + ym, g, light: '', lights, solid: [x0, y0, x1, y1, home.style === 'classic' ? 0.5 + (h - 0.5) * 0.82 : h], ...pin(home, lot, P(xm, ym, peakZ)) };
+}
+// the plain buildings that fill out downtown: no name, nothing to tap
+function midrise(x, y, w, d, h, c, env, rand) {
+  let g = poly([P(x + w, y), P(x + w + h * 0.4, y - h * 0.14), P(x + w + h * 0.4, y + d - h * 0.14), P(x + w, y + d)], 'shadow') + box(x, y, x + w, y + d, 0, h, { l: c, r: shade(c, -0.2), t: env.snow ? 'snowcap' : shade(c, 0.12) });
+  const lights = [], glow = (q, cls) => lights.push([...midOf(q), poly(q, cls)]);
+  for (let z = 0.25; z < h - 0.25; z += 0.42) {
+    for (let i = x + 0.14; i < x + w - 0.24; i += 0.34) { const q = [P(i, y + d, z), P(i + 0.2, y + d, z), P(i + 0.2, y + d, z + 0.24), P(i, y + d, z + 0.24)]; g += poly(q, shade(c, -0.34)); if (rand() > 0.6) glow(q, 'win-lit warm'); }
+    for (let i = y + 0.14; i < y + d - 0.24; i += 0.34) { const q = [P(x + w, i, z), P(x + w, i + 0.2, z), P(x + w, i + 0.2, z + 0.24), P(x + w, i, z + 0.24)]; g += poly(q, shade(c, -0.45)); if (rand() > 0.65) glow(q, 'win-lit warm'); }
+  }
+  g += box(x + 0.2, y + 0.2, x + 0.6, y + 0.5, h, h + 0.16, { l: shade(c, -0.1), r: shade(c, -0.28), t: env.snow ? 'snowcap' : shade(c, 0.05) });
+  return { depth: x + w / 2 + y + d / 2, g, lights, solid: [x, y, x + w, y + d, h] };
+}
+
+const signLen = sub => Math.max(1.5, sub.name.length * 0.15 + 0.5);
 function forSale(lot, sub) {
   const cx = (lot.x0 + lot.x1) / 2, cy = (lot.y0 + lot.y1) / 2 + 0.2;
   let g = '';
@@ -224,39 +329,63 @@ function lamp(x, y) {
 // Where a subdivision goes, from its `place`:
 //   (none)     inside the wall, alternating sides of the avenue
 //   'enclave'  inside the wall, on the north side, behind its own wall, checkpoint and gate
-//   'outside'  before the main gate, off the entry road (there is room for one; any more go inside)
+//   'city'     inside the wall like an ordinary street, but its homes are towers behind a plaza
+//   'court'    before the main gate, off the entry road: homes around a round shared green
+//              (there is room for one; any more go inside)
 export function layout(subs, homes) {
   const LOT = 3.2, ROW = 5.0, LANE = 1.2, SETBACK = 1.75;
   const cols = { 1: 0, '-1': 0 };
   let outside = false;
   return subs.map(sub => {
-    const out = sub.place === 'outside' && !outside, enclave = sub.place === 'enclave';
+    const out = sub.place === 'court' && !outside, enclave = sub.place === 'enclave', city = sub.place === 'city';
     if (out) outside = true;
-    const PER_ROW = out ? 2 : 3;
+    const PER_ROW = 3;
     const mine = homes.filter(h => h.sub === sub.id);
     const slots = mine.length + 1;
+    if (out) return court(sub, mine, slots);
     const rows = Math.ceil(slots / PER_ROW);
-    const side = out || enclave || cols[1] > cols[-1] ? -1 : 1;
+    const side = enclave || cols[1] > cols[-1] ? -1 : 1;
     const W = LANE + PER_ROW * LOT + 0.4;
-    const X0 = out ? GATE_X - W - 3.3 : 2 + cols[side]++ * (LANE + 3 * LOT + 4.2);
+    const X0 = 2 + cols[side]++ * (LANE + 3 * LOT + 4.2);
     const north = enclave ? SETBACK : 0;        // the enclave sits back from the avenue, behind a forecourt
+    const south = city ? CITY.plaza : 0, gap = city ? CITY.row : ROW;
     const lots = [];
     const streets = [];
     for (let r = 0; r < rows; r++) {
       let s0, s1, ly0, ly1;
-      if (side === 1) { ly0 = 2.7 + r * ROW; ly1 = ly0 + LOT; s0 = ly1 + 0.2; s1 = s0 + 1.1; }
+      if (side === 1) { ly0 = 2.7 + south + r * gap; ly1 = ly0 + LOT; s0 = ly1 + 0.2; s1 = s0 + 1.1; }
       else { s1 = -1.35 - north - r * ROW; s0 = s1 - 1.1; ly1 = s0 - 0.2; ly0 = ly1 - LOT; }
       streets.push({ s0, s1 });
       for (let c = 0; c < PER_ROW; c++) {
         const j = r * PER_ROW + c; if (j >= slots) break;
         const x0 = X0 + LANE + 0.25 + c * LOT;
-        lots.push({ x0: x0 + 0.1, x1: x0 + LOT - 0.15, y0: ly0, y1: ly1, street: s0, home: mine[j] || null });
+        lots.push({ x0: x0 + 0.1, x1: x0 + LOT - 0.15, y0: ly0, y1: ly1, street: s0, row: r, home: mine[j] || null });
       }
     }
     const yTop = side === 1 ? 2.35 : Math.min(...streets.map(s => s.s0)) - LOT - (enclave ? 0.95 : 0.5);
     const yBot = side === 1 ? Math.max(...streets.map(s => s.s1)) + 0.5 : -0.35;
-    return { sub, side, out, enclave, X0, W, lots, streets, rows, yTop, yBot };
+    return { sub, side, out, enclave, city, x0: X0 - 0.4, x1: X0 + W + 1.3, X0, W, lots, streets, rows, yTop, yBot };
   });
+}
+
+// A court: a short lane to a turning circle around a green, with four lots facing it.
+// When all four are taken, the lane carries on north to another circle.
+const COURT = { road: 1.95, green: 1.15, lot: 3.05, step: 7.4 };
+function court(sub, mine, slots) {
+  const L = COURT.lot, R = COURT.road, n = Math.ceil(slots / 4);
+  const half = R + 0.3 + L + 0.35, cx = GATE_X - 1.5 - half, lots = [], circles = [];
+  for (let k = 0; k < n; k++) {
+    const cy = -3.45 - k * COURT.step;
+    circles.push({ cx, cy });
+    const back = cy - R - 0.3, edge = (y) => Math.sqrt(R * R - (y - cy) ** 2) + 0.16;
+    const top = back + 0.75, low = cy + 1.0;
+    const add = (x0, y1, street, dir) => { const h = mine[lots.length] || null; lots.push({ x0, x1: x0 + L, y0: y1 - L, y1, street, pathTo: cx + dir * edge(street - 0.15), row: 0, home: h }); };
+    add(cx - 0.75 - L, back, top, -1);
+    add(cx + 0.75, back, top, 1);
+    add(cx - R - 0.3 - L, cy + 1.6, low, -1);
+    add(cx + R + 0.3, cy + 1.6, low, 1);
+  }
+  return { sub, side: -1, out: true, X0: cx - 0.6, W: 1.2, x0: cx - half, x1: cx + half, circles, lots, streets: [], rows: n, yTop: circles[n - 1].cy - R - 0.3 - L - 0.45, yBot: -0.35 };
 }
 
 export function drawScene(subs, homes, opts = {}) {
@@ -275,6 +404,8 @@ export function drawScene(subs, homes, opts = {}) {
   const rand = rng(7 + homes.length * 31 + subs.length * 7);
 
   let ground = '', objs = [], light = '', badges = '', labels = '', signs = '';
+  const solids = [];                            // downtown's buildings, for hiding lights behind them
+  const shines = (x, y, depth) => !solids.some(o => o.depth > depth + 0.01 && covers(o.solid, x, y));
   const blocked = [];                           // rectangles trees must avoid
   const block = (x0, y0, x1, y1) => blocked.push([x0, y0, x1, y1]);
 
@@ -389,9 +520,27 @@ export function drawScene(subs, homes, opts = {}) {
     block(ex0 - 0.3, yTop - 0.3, ex1 + 0.3, 0);
   }
 
-  // The subdivision outside the gate: a low white picket fence with an open entrance.
-  function picketFence({ X0, W, yTop, yBot }) {
-    const x0 = X0 - 0.3, x1 = X0 + W + 1.2, y0 = yTop + 0.1, y1 = yBot - 0.12, h = 0.3;
+  // The court outside the gate: turning circle, shared green with a fire pit, low white fence.
+  function drawCourt(b) {
+    const { X0, sub, circles } = b, x0 = b.x0 + 0.1, x1 = b.x1 - 0.1, y0 = b.yTop + 0.1, y1 = b.yBot - 0.12, h = 0.3;
+    const far = circles.at(-1).cy;
+    ground += tile(X0 - 0.2, far, X0 + 1.4, -0.35, 'g-walk');
+    for (const { cx, cy } of circles) ground += disc(cx, cy, COURT.road + 0.24, 'g-walk', 0, 44);
+    ground += tile(X0, far, X0 + 1.2, 0, 'g-road');
+    for (const { cx, cy } of circles) {
+      ground += disc(cx, cy, COURT.road, 'g-road', 0.001, 44) + disc(cx, cy, COURT.green + 0.1, 'g-curb', 0.002, 36) + disc(cx, cy, COURT.green, 'g-court', 0.003, 36) + disc(cx, cy, 0.62, 'g-path', 0.004, 28);
+      // fire pit with a ring of chairs
+      let g = disc(cx, cy, 0.24, 'stone-dd', 0, 16) + disc(cx, cy, 0.24, 'stone-top', 0.12, 16) + disc(cx, cy, 0.16, '#2b2522', 0.121, 14);
+      const f = P(cx, cy, 0.12);
+      g += `<path d="M${f[0] - 4},${f[1]} q-1,-6 3,-10 q0,4 2.500,5 q1.500,-2 1,-4 q4,5 1.500,9 z" fill="#ff9a3c"/><path d="M${f[0] - 1.8},${f[1]} q0,-4 2,-6 q2.500,3 1.500,6 z" fill="#ffd34d"/>`;
+      light += `<circle cx="${f[0]}" cy="${f[1] - 4}" r="30" class="halo"/><ellipse cx="${f[0]}" cy="${f[1] + 3}" rx="34" ry="16" class="pool warm"/>`;
+      objs.push({ depth: cx + cy, g });
+      for (let i = 0; i < 7; i++) {
+        const t = (i + 0.5) / 7 * Math.PI * 2, x = cx + Math.cos(t) * 0.52, y = cy + Math.sin(t) * 0.52, p = P(x, y), q = P(x, y, 0.13);
+        objs.push({ depth: x + y, g: `<path d="M${p[0] - 3.6},${q[1]} V${p[1]} a3.6,1.9 0 0 0 7.2,0 V${q[1]} z" fill="#7a5a3c"/><ellipse cx="${q[0]}" cy="${q[1]}" rx="3.6" ry="1.9" fill="#d3ab78"/>` });
+      }
+      for (const t of [2.36, 5.5]) objs.push(tree(cx + Math.cos(t) * 0.93, cy + Math.sin(t) * 0.93, 0.7, 'a', env));
+    }
     const fence = (ax, ay, cx, cy) => {
       const n = Math.max(1, Math.round((cx - ax + cy - ay) / 0.17));
       let g = '';
@@ -399,21 +548,47 @@ export function drawScene(subs, homes, opts = {}) {
       for (const z of [0.1, 0.22]) { const a = P(ax, ay, z), c = P(cx, cy, z); g += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}"/>`; }
       objs.push({ depth: cx + cy - 0.2, g: `<g class="picket">${g}</g>` });
     };
-    for (let x = x0; x < x1 - 0.01; x += 1) { const e = Math.min(x + 1, x1); fence(x, y0, e, y0); }
-    for (let x = X0 + 1.4; x < x1 - 0.01; x += 1) fence(x, y1, Math.min(x + 1, x1), y1);
+    const runX = (a, c, y) => { for (let x = a; x < c - 0.01; x += 1) fence(x, y, Math.min(x + 1, c), y); };
+    runX(x0, x1, y0);
+    runX(x0, X0 - 0.5 - signLen(sub), y1); runX(X0 + 1.4, x1, y1);
     for (let y = y0; y < y1 - 0.01; y += 1) { const e = Math.min(y + 1, y1); fence(x0, y, x0, e); fence(x1, y, x1, e); }
-    for (const lx of [X0 - 0.75, X0 + W + 0.6]) { const l = lamp(lx, -0.32); objs.push(l); light += l.light; }
+    for (const lx of [x0 + 1.2, x1 - 0.6]) { const l = lamp(lx, -0.32); objs.push(l); light += l.light; }
+  }
+
+  // Downtown: a paved plaza on the avenue side, street trees, and plain mid-rises around the towers.
+  function drawDowntown(b) {
+    const { X0, W, yBot } = b, py = 2.35 + CITY.plaza;
+    for (let x = X0 + 1.4; x < b.x1; x += 0.9) ground += tile(x, 2.4, x + 0.03, py, 'g-seam', 0.002);
+    for (let y = 2.95; y < py; y += 0.6) ground += tile(X0 + 1.4, y, b.x1, y + 0.03, 'g-seam', 0.002);
+    for (let i = 0; i < 5; i++) ground += tile(X0 + 0.08 + i * 0.23, 2.5, X0 + 0.2 + i * 0.23, 3.0, 'g-line', 0.004);
+    for (let x = X0 + 2.2; x < b.x1 - 0.6; x += 2.1) {
+      objs.push({ depth: x + 2.9, g: box(x - 0.3, 2.75, x + 0.3, 3.15, 0, 0.16, { l: 'stone-d', r: 'stone-dd', t: 'shrub' }) });
+      objs.push({ ...tree(x, 2.95, 0.72, 'cypress', env), depth: x + 3.3 });
+    }
+    // west of the lane, in the open strip inside the wall
+    const west = GATE_X + 0.9, c = ['#a9a297', '#8f979e', '#b4a48f', '#848d96'];
+    const put = (x, y, w, d, h, k) => { const m = midrise(x, y, w, d, h, c[k % 4], env, rand); objs.push(m); solids.push(m); block(x - 0.3, y - 0.3, x + w + 0.3, y + d + 0.3); };
+    let k = 0;
+    ground += tile(west - 0.3, 4.9, b.x0, yBot, 'g-plaza', 0.001) + tile(b.x1, 5.1, b.x1 + 2.5, yBot, 'g-plaza', 0.001);
+    for (let y = 5.2; y < yBot - 1.3; y += 2.0, k++) { put(west, y, 1.4, 1.35, 1.3 + (k * 7 % 3) * 0.4, k); put(west + 2.0, y + 0.1, 1.4, 1.25, 1.75 - (k * 5 % 3) * 0.35, k + 1); }
+    // and east, past the turnarounds
+    for (let y = 5.4; y < yBot - 1.3; y += 2.1, k++) put(b.x1 + 0.6, y, 1.6, 1.4, 1.1 + (k * 5 % 3) * 0.45, k);
+    // unused lots on the last block are filled in too
+    const last = b.lots.at(-1), n = b.lots.length % 3;
+    if (n) for (let j = n; j < 3; j++) { const x = X0 + 1.55 + j * 3.2; put(x + 0.2, last.y0 + 0.5, 1.25, 1.5, 1.25 + j * 0.2, j); put(x + 1.7, last.y0 + 0.8, 1.05, 1.2, 0.9 + j * 0.15, j + 2); }
   }
 
   // subdivisions
   for (const b of blocks) {
     const { sub, side, X0, W, enclave, out } = b;
-    ground += `<g class="district" data-sub="${esc(sub.id)}">` + tile(X0 - 0.4, b.yTop, X0 + W + 1.3, b.yBot, 'g-district') + '</g>';
-    block(X0 - 0.5, b.yTop - 0.2, X0 + W + 1.5, b.yBot + 0.2);
+    ground += `<g class="district" data-sub="${esc(sub.id)}">` + tile(b.x0, b.yTop, b.x1, b.yBot, b.city ? 'g-plaza' : 'g-district') + '</g>';
+    block(b.x0 - 0.1, b.yTop - 0.2, b.x1 + 0.2, b.yBot + 0.2);
+    if (b.city) drawDowntown(b);
     // lane from the avenue + one street per row, ending in a turnaround
     const laneTop = side === 1 ? 2 : Math.min(...b.streets.map(s => s.s0));
     const laneBot = side === 1 ? Math.max(...b.streets.map(s => s.s1)) : 0;
-    ground += tile(X0, laneTop, X0 + 1.2, laneBot, 'g-road');
+    if (out) drawCourt(b);
+    else ground += tile(X0, laneTop, X0 + 1.2, laneBot, 'g-road');
     if (enclave) ground += tile(X0 - 0.12, FY, X0 + 1.32, -0.35, 'g-walk', 0.001) + tile(X0, FY - 0.2, X0 + 1.2, 0, 'g-paver', 0.002);
     for (const s of b.streets) {
       ground += tile(X0, s.s0, X0 + W, s.s1, 'g-road');
@@ -427,11 +602,11 @@ export function drawScene(subs, homes, opts = {}) {
         objs.push({ depth: cs.depth, g: cs.g });
         labels += cs.label;
       } else if (lot.home) {
-        const hs = house(lot.home, lot, env);
+        const hs = (b.city ? tower : house)(lot.home, lot, env);
         const href = esc(lot.home.url), id = esc(lot.home.id);
         const a = (inner, cls = '') => `<a class="home ${cls}" href="${href}" target="_blank" rel="noopener" data-id="${id}" aria-label="Open ${esc(lot.home.name)}">${inner}</a>`;
         objs.push({ depth: hs.depth, g: a(`<g>${hs.g}</g>`) });
-        light += hs.light;
+        light += hs.light; if (hs.solid) solids.push(hs);
         badges += a(hs.badge, 'pin');
         labels += a(hs.label);
       } else {
@@ -441,17 +616,16 @@ export function drawScene(subs, homes, opts = {}) {
       }
     }
     if (enclave) { drawEnclave(b); continue; }
-    if (out) picketFence(b);
     // hedge along the district edge facing the avenue (with a gap for the lane)
     const hy = side === 1 ? b.yTop + 0.05 : b.yBot - 0.3;
-    if (!out) for (let x = X0 - 0.3; x < X0 + W + 1.2; x += 0.5) {
+    if (!out && !b.city) for (let x = X0 - 0.3; x < X0 + W + 1.2; x += 0.5) {
       if (x > X0 - 0.45 && x < X0 + 1.35) continue;
       objs.push({ depth: x + hy, g: box(x, hy, Math.min(x + 0.5, X0 + W + 1.2), hy + 0.25, 0, 0.28, { l: 'hedge-l', r: 'hedge-r', t: 'hedge-t' }) });
     }
     // monument sign at the lane mouth
-    const len = Math.max(1.5, sub.name.length * 0.15 + 0.5);
+    const len = signLen(sub);
     const sy0 = side === 1 ? 2.55 : -0.95, sy1 = sy0 + 0.32;
-    const sx1 = X0 - 0.25, sx0 = sx1 - len;
+    const sx1 = X0 - (b.city ? 2.6 : 0.25), sx0 = sx1 - len;      // downtown's stands clear of the towers
     let sg = box(sx0 - 0.08, sy0 - 0.04, sx1 + 0.08, sy1 + 0.04, 0, 0.1, { l: 'stone-d', r: 'stone-dd', t: 'stone' });
     sg += box(sx0, sy0, sx1, sy1, 0.1, 0.62, { l: 'sign-face', r: 'sign-side', t: 'sign-top' });
     sg += `<text class="sign-text" transform="${planeY((sx0 + sx1) / 2, sy1, 0.37)}">${esc(sub.name)}</text>`;
@@ -460,6 +634,8 @@ export function drawScene(subs, homes, opts = {}) {
     signs += `<g class="sub-edit" data-sub="${esc(sub.id)}" transform="translate(${lp[0].toFixed(1)} ${lp[1].toFixed(1)})"><rect x="-30" y="-11" width="60" height="22" rx="11"/><text y="0.5">Rename</text></g>`;
     light += `<ellipse cx="${P((sx0 + sx1) / 2, sy1 + 0.3)[0]}" cy="${P((sx0 + sx1) / 2, sy1 + 0.3)[1]}" rx="${len * 18}" ry="12" class="pool warm"/>`;
   }
+
+  for (const o of solids) for (const [x, y, glow] of o.lights) if (shines(x, y, o.depth)) light += glow;
 
   // the wall with its gate on the avenue
   const WT = 0.22, WH = 0.5, wc = { l: 'wall-l', r: 'wall-r', t: 'wall-t' }, pc = { l: 'pier-l', r: 'pier-r', t: 'pier-t' };
@@ -523,7 +699,7 @@ export function drawScene(subs, homes, opts = {}) {
     const y = ((x - WX0) / 3.2 | 0) % 2 ? 2.2 : -0.2;
     const l = lamp(x, y);
     if (env.decor === 'christmas') { const m = P(x, y, 0.85); l.g += `<circle cx="${m[0]}" cy="${m[1]}" r="2.8" class="wreath"/><circle cx="${m[0]}" cy="${m[1] + 2.4}" r="1.1" class="bow"/>`; }
-    objs.push(l); light += l.light;
+    objs.push(l); if (shines(...P(x, y, 1.35), x + y)) light += l.light;
   }
   // trees: avenue rows, then scattered on open land and in the fields
   const free = (x, y, pad = 0.45) => !blocked.some(([a, b, c, d]) => x > a - pad && x < c + pad && y > b - pad && y < d + pad);
@@ -552,7 +728,7 @@ export function drawScene(subs, homes, opts = {}) {
   const vb = [Math.min(...xs), Math.min(...ys) - 400, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys) + 400];
   const world = { X0, X1, Y0, Y1, TW, TH };
   // the part worth framing on load: inside the wall plus the gate
-  const outPts = blocks.filter(b => b.out).flatMap(b => [P(b.X0 - 2.2, b.yBot), P(b.X0 - 0.4, b.yTop), P(b.X0 + b.W + 1.3, b.yTop)]);
+  const outPts = blocks.filter(b => b.out).flatMap(b => [P(b.x0, b.yBot), P(b.x0, b.yTop), P(b.x1, b.yTop)]);
   const innerPts = [...outPts, P(WX0 - 2, WY0), P(WX1, WY0), P(WX1, WY1), P(WX0 - 2, WY1)];
   const ix = innerPts.map(c => c[0]), iy = innerPts.map(c => c[1]);
   const focus = [Math.min(...ix) - 20, Math.min(...iy) - 70, Math.max(...ix) - Math.min(...ix) + 40, Math.max(...iy) - Math.min(...iy) + 100];
@@ -573,7 +749,7 @@ export function drawScene(subs, homes, opts = {}) {
     <g class="pins">${badges}</g>`;
   // the homes themselves, for narrow screens
   const cp = [P(WX0 - 0.5, 1), P(RX + 2.4, RY)];
-  for (const b of blocks) cp.push(P(b.X0 - (b.out ? 2.6 : 0.4), b.yBot), P(b.X0 - 0.4, b.yTop), P(b.X0 + b.W + 1.3, b.yTop), P(b.X0 + b.W + 1.3, b.yBot), P(b.X0 - 0.4, b.yBot));
+  for (const b of blocks) cp.push(P(b.x0, b.yTop), P(b.x1, b.yTop), P(b.x1, b.yBot), P(b.x0, b.yBot));
   const cx = cp.map(c => c[0]), cy = cp.map(c => c[1]);
   const core = [Math.min(...cx) - 10, Math.min(...cy) - 70, Math.max(...cx) - Math.min(...cx) + 20, Math.max(...cy) - Math.min(...cy) + 90];
   return { svg, viewBox: vb, focus, core, world };

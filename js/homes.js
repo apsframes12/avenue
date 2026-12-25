@@ -8,16 +8,18 @@
 // icon:  shield, target, play, eye, camera, spark, chart, ball, code, bolt,
 //        heart, star, music, bag, book, game, pen, globe
 // logo:  the app's own mark from icons.js LOGOS (falls back to icon)
-// style: modern (flat roof), classic (pitched roof), tall (two storeys)
+// style: modern (flat roof), classic (pitched roof), tall (two storeys);
+//        in a 'city' these pick the tower: glass slab, stepped, or slanted top
 
 //
-// Subdivisions, from the street in. place: 'outside' sits before the main gate
-// (room for one), 'enclave' gets its own wall and gate inside the gate, and no
+// Subdivisions, from the street in. place: 'court' is a ring of homes
+// around a green before the main gate (room for one), 'city' draws its homes as
+// office towers, 'enclave' gets its own wall and gate inside the gate, and no
 // place means an ordinary street inside the gate.
 
 export const SUBDIVISIONS = [
-  { id: 'commons',  name: 'The Commons',  note: 'Outside the gate', place: 'outside' },
-  { id: 'legacy',   name: 'Legacy Row',   note: 'Work' },
+  { id: 'commons',  name: 'The Commons',  note: 'Outside the gate', place: 'court' },
+  { id: 'legacy',   name: 'Legacy Row',   note: 'Work', place: 'city' },
   { id: 'personal', name: 'The Hideaway', note: 'Just for me', place: 'enclave' },
 ];
 
