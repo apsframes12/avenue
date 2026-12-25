@@ -4,20 +4,28 @@
 // add it here (or ask Jarvis to).
 //
 // sub:   which subdivision the home sits in (an id from SUBDIVISIONS)
+// soon:  true for a reserved lot: a house going up, with nothing to open yet
 // icon:  shield, target, play, eye, camera, spark, chart, ball, code, bolt,
 //        heart, star, music, bag, book, game, pen, globe
 // logo:  the app's own mark from icons.js LOGOS (falls back to icon)
 // style: modern (flat roof), classic (pitched roof), tall (two storeys)
 
+//
+// Subdivisions, from the street in. place: 'outside' sits before the main gate
+// (room for one), 'enclave' gets its own wall and gate inside the gate, and no
+// place means an ordinary street inside the gate.
+
 export const SUBDIVISIONS = [
+  { id: 'commons',  name: 'The Commons',  note: 'Outside the gate', place: 'outside' },
   { id: 'legacy',   name: 'Legacy Row',   note: 'Work' },
-  { id: 'personal', name: 'The Hideaway', note: 'Just for me' },
+  { id: 'personal', name: 'The Hideaway', note: 'Just for me', place: 'enclave' },
 ];
 
 export const HOMES = [
+  { id: 'eyeline-live',  sub: 'commons', , name: 'Eyeline Live',  url: 'https://apsframes12.github.io/Eyeline-Live/',  tagline: 'AI camera that frames the shot', logo: 'eyeline', icon: 'eye', color: '#ff9a3c', style: 'classic' },
   { id: 'legacy-arm',    sub: 'legacy',   name: 'Legacy ARM',    url: 'https://apsframes12.github.io/legacy-crm/',    tagline: 'Athletes, deals and the portal', logo: 'legacy-arm', icon: 'shield', color: '#c8ff3d', style: 'modern'  },
   { id: 'programfit',    sub: 'legacy',   name: 'ProgramFit',    url: 'https://apsframes12.github.io/programfit/',    tagline: 'Find the right program',         logo: 'programfit', icon: 'target', color: '#2e8fe0', style: 'classic' },
   { id: 'legacy-studio', sub: 'legacy',   name: 'Legacy Studio', url: 'https://apsframes12.github.io/legacy-studio/', tagline: 'Graphics, carousels and video',  logo: 'legacy-studio', icon: 'play', color: '#ff4d2e', style: 'tall'    },
-  { id: 'eyeline-live',  sub: 'personal', name: 'Eyeline Live',  url: 'https://apsframes12.github.io/Eyeline-Live/',  tagline: 'AI camera that frames the shot', logo: 'eyeline', icon: 'eye', color: '#ff9a3c', style: 'classic' },
   { id: 'bell',          sub: 'personal', name: 'Bell',          url: 'https://claude.ai/artifact/WpC92GjTvje8cwpTed9yis', tagline: 'From opening bell to closing bell', logo: 'bell', icon: 'chart', color: '#35b07a', style: 'modern' },
+  { id: 'finance',       sub: 'personal', name: 'Finance tracker', url: '', tagline: 'Coming soon', soon: true, icon: 'chart', color: '#e9c77b', style: 'classic' },
 ];

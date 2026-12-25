@@ -375,3 +375,22 @@ body.live .lights { transition: opacity 2s linear; }
 .pole.tall { stroke-width: 2; }
 .hill-foot { fill: #8fae6e; } .hill-shade { fill: #000; opacity: .12; }
 .s-snow .hill-a, .s-snow .hill-foot { fill: #f4f7fa; } .s-snow .hill-shade { opacity: .08; }
+
+/* ---------- The Commons (outside the gate) and the enclave (the gate inside the gate) ---------- */
+.picket { stroke: #fbf8f0; stroke-width: 1.3; }
+.ew-l { fill: #4b4f55; } .ew-r { fill: #35383e; } .ew-t { fill: #62666d; }
+.ec-l { fill: #c9a75c; } .ec-r { fill: #a3854a; } .ec-t { fill: #e9c77b; }
+.s-snow .ew-t, .s-snow .ec-t { fill: #fbfcfd; }
+.g-paver { fill: #8a8175; } .s-snow .g-paver { fill: #cfd3d6; }
+.spikes { stroke: #1b1d21; stroke-width: 1.1; }
+.egate { stroke: #15171b; stroke-width: 1.4; transition: transform 1s cubic-bezier(.65, 0, .25, 1); } .egate .rail { stroke-width: 2; }
+.crest-ring { fill: #15171b; stroke: var(--gold); stroke-width: 1.4; }
+.enclave-open .ea { transform: translate(-28px, -14px); } .enclave-open .eb { transform: translate(28px, 14px); }
+.arm { transition: transform .8s cubic-bezier(.65, 0, .25, 1); } .enclave-open .arm { transform: rotate(62deg); }
+.arm-post { stroke: #2d3036; stroke-width: 2.4; } .arm-a { stroke: #f7f4ec; stroke-width: 2.6; } .arm-b { stroke: #d33b3b; stroke-width: 2.6; stroke-dasharray: 5 5; }
+.frame { stroke: #c99a5b; stroke-width: 1.7; stroke-linecap: round; }
+.soon-board { fill: #15171b; stroke: var(--gold); stroke-width: .8; }
+.soon-text { font: 700 5.6px var(--ui); fill: var(--gold); text-anchor: middle; dominant-baseline: middle; letter-spacing: .12em; }
+.soon-lot { cursor: pointer; } .plate.soon text { fill: var(--gold); }
+.dir-lock { width: 13px; height: 13px; fill: none; stroke: var(--gold); stroke-width: 2.2; align-self: center; }
+.dir-home.soon { opacity: .6; } .dir-home.soon:hover { background: none; }

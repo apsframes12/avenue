@@ -14,7 +14,7 @@
 export function landscape(k) {
   const { P, poly, tile, disc, box, tree, esc, planeX, planeY, rand, env, block, free, objs, W, priv = {} } = k;
   let ground = '', light = '', places = '';
-  const { WX0, WX1, WY0, WY1, X0, X1, Y0, Y1 } = W;
+  const { WX0, WX1, WY0, WY1, NY0, X0, X1, Y0, Y1 } = W;
   const night = svg => { light += svg; };
   const place = (x, y, z, name, key) => {
     const text = key ? priv[key] : name; if (!text) return;
@@ -92,7 +92,7 @@ export function landscape(k) {
 
   /* ================= outer ground ================= */
   ground += tile(X0 - 2, Y0 - 2, X1 + 120, Y1 + 120, 'g-field');
-  ground += tile(X0 - 2, WY0 - 4, WX0 - 1, Y1 + 120, 'g-prairie');
+  ground += tile(X0 - 2, NY0 - 4, WX0 - 1, Y1 + 120, 'g-prairie');
   ground += tile(X0 - 2, Y1 - 15, X1 + 120, Y1 + 120, 'g-city');
 
   /* ================= PROSPER (south-west of the wall) ================= */
@@ -304,7 +304,7 @@ export function landscape(k) {
   }
 
   /* ================= VERNON HILLS (north of the wall) ================= */
-  const CPx = (WX0 + WX1) / 2 + 6, CPy = WY0 - 16;
+  const CPx = (WX0 + WX1) / 2 + 6, CPy = NY0 - 16;
 
   // Century Hill: the lit sledding hill at the north end of Century Park.
   {

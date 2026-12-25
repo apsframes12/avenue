@@ -4,6 +4,7 @@ import { ICONS, LOGOS } from './icons.js?v=8';
 import { landscape } from './landscape.js?v=8';
 
 const TW = 56, TH = 28, ZH = 30;            // tile width/height, height scale
+const GATE_X = -3;                          // the wall's west side, where the main gate stands
 const P = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
 const pts = a => a.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -167,6 +168,27 @@ function forSale(lot, sub) {
   return { depth: cx + cy, g: `<g class="sale" data-sub="${esc(sub.id)}">${g}</g>`, label: `<g class="sale" data-sub="${esc(sub.id)}">${label}</g>` };
 }
 
+// A lot that is spoken for: a slab with the frame going up and a sign, but nothing to open yet.
+function comingSoon(lot, home, env) {
+  const x0 = lot.x0 + 0.6, x1 = lot.x1 - 0.55, y0 = lot.y0 + 0.5, y1 = lot.y1 - 1.05, h = 0.85, ym = (y0 + y1) / 2, top = h + 0.6;
+  const id = esc(home.id);
+  const l = (a, b) => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`;
+  let g = tile(lot.x0 + 0.35, lot.y0 + 0.35, lot.x1 - 0.35, lot.y1 - 0.45, 'g-plot', 0.003);
+  g += box(x0 - 0.08, y0 - 0.08, x1 + 0.08, y1 + 0.08, 0, 0.08, { l: 'stone-d', r: 'stone-dd', t: 'stone-top' });
+  g += '<g class="frame">';
+  for (let i = 0; i <= 5; i++) { const x = x0 + (x1 - x0) * i / 5; g += l(P(x, y0, 0.08), P(x, y0, h)) + l(P(x, y1, 0.08), P(x, y1, h)) + l(P(x, y0, h), P(x, ym, top)) + l(P(x, ym, top), P(x, y1, h)); }
+  for (let i = 1; i < 4; i++) { const y = y0 + (y1 - y0) * i / 4; g += l(P(x0, y, 0.08), P(x0, y, h)) + l(P(x1, y, 0.08), P(x1, y, h)); }
+  for (const y of [y0, y1]) g += l(P(x0, y, h), P(x1, y, h));
+  for (const x of [x0, x1]) g += l(P(x, y0, h), P(x, y1, h));
+  g += l(P(x0, ym, top), P(x1, ym, top)) + '</g>';
+  const cx = (lot.x0 + lot.x1) / 2, sy = lot.y1 - 0.55, a = P(cx, sy), b = P(cx, sy, 0.4);
+  g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="post"/>` + poly([P(cx - 0.68, sy, 0.3), P(cx + 0.68, sy, 0.3), P(cx + 0.68, sy, 0.66), P(cx - 0.68, sy, 0.66)], 'soon-board');
+  g += `<text class="soon-text" transform="${planeY(cx, sy, 0.48)}">RESERVED</text>`;
+  const lp = P((lot.x0 + lot.x1) / 2 + 0.25, lot.y1 + 0.05);
+  const label = `<g class="plate soon" transform="translate(${lp[0].toFixed(1)} ${(lp[1] + 4).toFixed(1)})"><rect x="-44" y="-10" width="88" height="20" rx="10"/><text y="0.5">Coming soon</text></g>`;
+  return { depth: cx + ym, g: `<g class="soon-lot" data-soon="${id}">${g}</g>`, label: `<g class="soon-lot" data-soon="${id}">${label}</g>` };
+}
+
 function tree(x, y, s, kind, env = {}) {
   const base = P(x, y), top = P(x, y, 0.75 * s);
   const r = 9 * s;
@@ -199,22 +221,31 @@ function lamp(x, y) {
 }
 
 /* ------------------------------------------------------------------ */
+// Where a subdivision goes, from its `place`:
+//   (none)     inside the wall, alternating sides of the avenue
+//   'enclave'  inside the wall, on the north side, behind its own wall, checkpoint and gate
+//   'outside'  before the main gate, off the entry road (there is room for one; any more go inside)
 export function layout(subs, homes) {
-  const PER_ROW = 3, LOT = 3.2, ROW = 5.0, LANE = 1.2;
-  const blocks = subs.map((sub, k) => {
+  const LOT = 3.2, ROW = 5.0, LANE = 1.2, SETBACK = 1.75;
+  const cols = { 1: 0, '-1': 0 };
+  let outside = false;
+  return subs.map(sub => {
+    const out = sub.place === 'outside' && !outside, enclave = sub.place === 'enclave';
+    if (out) outside = true;
+    const PER_ROW = out ? 2 : 3;
     const mine = homes.filter(h => h.sub === sub.id);
     const slots = mine.length + 1;
     const rows = Math.ceil(slots / PER_ROW);
-    const side = k % 2 === 0 ? 1 : -1;
-    const col = Math.floor(k / 2);
-    const X0 = 2 + col * (LANE + PER_ROW * LOT + 4.2);
+    const side = out || enclave || cols[1] > cols[-1] ? -1 : 1;
     const W = LANE + PER_ROW * LOT + 0.4;
+    const X0 = out ? GATE_X - W - 3.3 : 2 + cols[side]++ * (LANE + 3 * LOT + 4.2);
+    const north = enclave ? SETBACK : 0;        // the enclave sits back from the avenue, behind a forecourt
     const lots = [];
     const streets = [];
     for (let r = 0; r < rows; r++) {
       let s0, s1, ly0, ly1;
       if (side === 1) { ly0 = 2.7 + r * ROW; ly1 = ly0 + LOT; s0 = ly1 + 0.2; s1 = s0 + 1.1; }
-      else { s1 = -1.35 - r * ROW; s0 = s1 - 1.1; ly1 = s0 - 0.2; ly0 = ly1 - LOT; }
+      else { s1 = -1.35 - north - r * ROW; s0 = s1 - 1.1; ly1 = s0 - 0.2; ly0 = ly1 - LOT; }
       streets.push({ s0, s1 });
       for (let c = 0; c < PER_ROW; c++) {
         const j = r * PER_ROW + c; if (j >= slots) break;
@@ -222,24 +253,25 @@ export function layout(subs, homes) {
         lots.push({ x0: x0 + 0.1, x1: x0 + LOT - 0.15, y0: ly0, y1: ly1, street: s0, home: mine[j] || null });
       }
     }
-    const yTop = side === 1 ? 2.35 : Math.min(...streets.map(s => s.s0)) - LOT - 0.5;
+    const yTop = side === 1 ? 2.35 : Math.min(...streets.map(s => s.s0)) - LOT - (enclave ? 0.95 : 0.5);
     const yBot = side === 1 ? Math.max(...streets.map(s => s.s1)) + 0.5 : -0.35;
-    return { sub, side, X0, W, lots, streets, rows, yTop, yBot };
+    return { sub, side, out, enclave, X0, W, lots, streets, rows, yTop, yBot };
   });
-  return blocks;
 }
 
 export function drawScene(subs, homes, opts = {}) {
   const env = { season: opts.season || 'summer', snow: !!opts.snow, decor: opts.decor || null, year: opts.year };
   const blocks = layout(subs, homes);
-  const xEnd = Math.max(10, ...blocks.map(b => b.X0 + b.W + 1.5));
-  const WX0 = -3, WX1 = xEnd + 4.2;
-  const WY0 = Math.min(-3.2, ...blocks.map(b => b.yTop - 1.2));
-  const WY1 = Math.max(5.2, ...blocks.map(b => b.yBot + 1.2));
+  const inside = blocks.filter(b => !b.out);
+  const xEnd = Math.max(10, ...inside.map(b => b.X0 + b.W + 1.5));
+  const WX0 = GATE_X, WX1 = xEnd + 4.2;
+  const WY0 = Math.min(-3.2, ...inside.map(b => b.yTop - 1.2));
+  const WY1 = Math.max(5.2, ...inside.map(b => b.yBot + 1.2));
+  const NY0 = Math.min(WY0, ...blocks.map(b => b.yTop - 1.2));   // the northern land starts past this line
   // the whole world: a rectangle around the wall, big enough for the hometown landscape,
   // with Prosper to the west, Vernon Hills to the north and Dallas closing it to the south
   const CX = (WX0 + WX1) / 2, CY = (WY0 + WY1) / 2;
-  const X0 = WX0 - 50, X1 = Math.max(WX1 + 22, CX + 34), Y0 = WY0 - 34, Y1 = Math.max(WY1 + 28, 40);
+  const X0 = WX0 - 50, X1 = Math.max(WX1 + 22, CX + 34), Y0 = NY0 - 34, Y1 = Math.max(WY1 + 28, 40);
   const rand = rng(7 + homes.length * 31 + subs.length * 7);
 
   let ground = '', objs = [], light = '', badges = '', labels = '', signs = '';
@@ -279,15 +311,107 @@ export function drawScene(subs, homes, opts = {}) {
     light += `<circle cx="${P(RX, RY, 0.3)[0]}" cy="${P(RX, RY, 0.3)[1]}" r="26" class="halo cool"/>`;
   }
 
+  // The enclave: a second, taller wall inside the wall. A forecourt off the avenue with a guard
+  // booth and a barrier arm, then iron gates that stay shut until you reach for a home inside.
+  const FY = -2.35;                             // the line its front wall and gate stand on
+  function drawEnclave({ sub, X0, W, yTop }) {
+    const ex0 = X0 - 1.5, ex1 = X0 + W + 1.3, T = 0.24, H = 0.78;
+    const gx0 = X0 - 0.62, gx1 = X0 + 1.82, gm = (gx0 + gx1) / 2, gy = FY - T / 2;
+    const wall = { l: 'ew-l', r: 'ew-r', t: 'ew-t' }, cap = { l: 'ec-l', r: 'ec-r', t: 'ec-t' };
+    const xmas = env.decor === 'christmas';
+    const line = (a, c, cls = '') => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}"${cls && ` class="${cls}"`}/>`;
+    // one stretch of wall, with iron spikes along the top
+    const run = (x0, y0, x1, y1) => {
+      const alongX = x1 - x0 > y1 - y0, n = Math.round((alongX ? x1 - x0 : y1 - y0) / 0.2);
+      let g = box(x0, y0, x1, y1, 0, H, wall) + '<g class="spikes">';
+      for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = alongX ? x0 + (x1 - x0) * t : (x0 + x1) / 2, y = alongX ? (y0 + y1) / 2 : y0 + (y1 - y0) * t; g += line(P(x, y, H), P(x, y, H + 0.27)); }
+      const a = alongX ? P(x0, (y0 + y1) / 2, H + 0.17) : P((x0 + x1) / 2, y0, H + 0.17), c = alongX ? P(x1, (y0 + y1) / 2, H + 0.17) : P((x0 + x1) / 2, y1, H + 0.17);
+      objs.push({ depth: x1 + y1 - 0.2, g: g + line(a, c) + '</g>' });
+    };
+    const post = (x, y, h, s = 0.36) => objs.push({ depth: x + y + s, g: box(x - s / 2, y - s / 2, x + s / 2, y + s / 2, 0, h, wall) + box(x - s / 2 - 0.05, y - s / 2 - 0.05, x + s / 2 + 0.05, y + s / 2 + 0.05, h, h + 0.09, cap) });
+    const split = (a, c, f) => { const n = Math.max(1, Math.round(c - a)); for (let i = 0; i < n; i++) f(a + (c - a) * i / n, a + (c - a) * (i + 1) / n); };
+    split(ex0, ex1, (a, c) => run(a, yTop, c, yTop + T));
+    split(yTop, FY, (a, c) => { run(ex0, a, ex0 + T, c); run(ex1 - T, a, ex1, c); });
+    split(ex0, gx0, (a, c) => run(a, FY - T, c, FY));
+    split(gx1, ex1, (a, c) => run(a, FY - T, c, FY));
+    for (const x of [ex0 + T / 2, ex1 - T / 2]) for (const y of [yTop + T / 2, FY - T / 2]) post(x, y, 1.0);
+    for (let x = gx1 + 3.2; x < ex1 - 1.2; x += 3.2) post(x, gy, 1.0);
+    post(ex1 - T / 2, (yTop + FY) / 2, 1.0); post(ex0 + T / 2, (yTop + FY) / 2, 1.0);
+
+    // gate towers, iron gates and the name over the top
+    post(gx0, gy, 1.95, 0.52); post(gx1, gy, 1.95, 0.52);
+    const leaf = (a, c, cls) => {
+      let g = '';
+      for (let x = a; x <= c + 0.001; x += 0.13) g += line(P(x, gy, 0.05), P(x, gy, 1.28 + 0.2 * Math.sin((x - gx0) / (gx1 - gx0) * Math.PI)));
+      for (const z of [0.1, 0.62, 1.2]) g += line(P(a, gy, z), P(c, gy, z), 'rail');
+      const m = P((a + c) / 2, gy, 0.9);
+      return `<g class="egate ${cls}">${g}<circle cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="5" class="crest-ring"/></g>`;
+    };
+    // drawn just behind the front wall, so the open leaves slide out of sight
+    objs.push({ depth: ex0 + FY - 1.5, g: leaf(gx0 + 0.24, gm, 'ea') + leaf(gm, gx1 - 0.24, 'eb') });
+    const L = P(gx0, gy, 2.02), R = P(gx1, gy, 2.02), M = P(gm, gy, 2.95), py = gy + 0.02, half = Math.max(1.15, sub.name.length * 0.105 + 0.12);
+    let g = `<path d="M${L[0]},${L[1]} Q${M[0]},${M[1] - 14} ${R[0]},${R[1]}" class="arch"/>`;
+    g += poly([P(gm - half, py, 2.1), P(gm + half, py, 2.1), P(gm + half, py, 2.62), P(gm - half, py, 2.62)], 'arch-plate');
+    g += `<text class="sign-text" transform="${planeY(gm, py, 2.36)}">${esc(sub.name)}</text>`;
+    if (xmas) for (const x of [gx0, gx1]) { const w = P(x, gy + 0.26, 1.35); g += `<circle cx="${w[0]}" cy="${w[1]}" r="5" class="wreath big"/><circle cx="${w[0]}" cy="${w[1] + 4.5}" r="1.8" class="bow"/>`; }
+    signs += `<g class="sub-sign" data-sub="${esc(sub.id)}" tabindex="-1">${g}</g>`;
+    for (const x of [gx0, gx1]) {
+      const p = P(x, gy, 2.2);
+      light += `<circle cx="${p[0]}" cy="${p[1]}" r="18" class="halo"/><circle cx="${p[0]}" cy="${p[1]}" r="2.6" class="bulb"/>`;
+      signs += `<circle cx="${p[0]}" cy="${p[1]}" r="2.4" class="lantern"/>`;
+    }
+    const lp = P(gm, gy, 3.3);
+    signs += `<g class="sub-edit" data-sub="${esc(sub.id)}" transform="translate(${lp[0].toFixed(1)} ${lp[1].toFixed(1)})"><rect x="-30" y="-11" width="60" height="22" rx="11"/><text y="0.5">Rename</text></g>`;
+
+    // checkpoint: guard booth on the right of the lane, barrier arm across it
+    const bx = X0 + 1.55, by = -1.5, bh = 0.78;
+    let k = box(bx, by, bx + 0.68, by + 0.62, 0, bh, wall);
+    const pane = [P(bx + 0.1, by + 0.62, 0.36), P(bx + 0.58, by + 0.62, 0.36), P(bx + 0.58, by + 0.62, 0.68), P(bx + 0.1, by + 0.62, 0.68)];
+    const pane2 = [P(bx + 0.68, by + 0.1, 0.36), P(bx + 0.68, by + 0.52, 0.36), P(bx + 0.68, by + 0.52, 0.68), P(bx + 0.68, by + 0.1, 0.68)];
+    k += poly(pane, 'glass') + poly(pane2, 'glass') + box(bx - 0.1, by - 0.1, bx + 0.78, by + 0.72, bh, bh + 0.1, cap);
+    light += poly(pane, 'glow') + poly(pane2, 'glow');
+    objs.push({ depth: bx + 0.68 + by + 0.62, g: k });
+    const hinge = P(X0 + 1.4, -0.72, 0.42), tip = P(X0 - 0.14, -0.72, 0.42), foot = P(X0 + 1.4, -0.72), rest = P(X0 - 0.14, -0.72);
+    objs.push({ depth: X0 + 1.4 - 0.6, g: line(rest, tip, 'arm-post') + line(foot, P(X0 + 1.4, -0.72, 0.5), 'arm-post') +
+      `<g class="arm" style="transform-origin:${hinge[0].toFixed(1)}px ${hinge[1].toFixed(1)}px">${line(hinge, tip, 'arm-a')}${line(hinge, tip, 'arm-b')}</g>` });
+
+    // clipped hedges along the forecourt, cypress screen around the wall
+    const hedge = (x0, x1) => split(x0, x1, (a, c) => objs.push({ depth: a - 0.5, g: box(a, -0.75, c, -0.5, 0, 0.3, { l: 'hedge-l', r: 'hedge-r', t: 'hedge-t' }) }));
+    hedge(ex0, X0 - 0.3); hedge(bx + 0.9, ex1 - 0.5);
+    const cyp = (x, y, s) => objs.push(tree(x, y, s, 'cypress', env));
+    for (let x = ex0 + 0.7; x < ex1 - 0.4; x += 0.85) cyp(x, yTop + 0.55, 0.95);
+    for (let y = yTop + 1.3; y < FY - 0.9; y += 0.85) cyp(ex0 + 0.55, y, 0.85);
+    for (let x = bx + 1.6; x < ex1 - 0.4; x += 1.25) cyp(x, -1.45, 0.62);
+    cyp(ex0 + 0.35, -1.45, 0.62);
+    block(ex0 - 0.3, yTop - 0.3, ex1 + 0.3, 0);
+  }
+
+  // The subdivision outside the gate: a low white picket fence with an open entrance.
+  function picketFence({ X0, W, yTop, yBot }) {
+    const x0 = X0 - 0.3, x1 = X0 + W + 1.2, y0 = yTop + 0.1, y1 = yBot - 0.12, h = 0.3;
+    const fence = (ax, ay, cx, cy) => {
+      const n = Math.max(1, Math.round((cx - ax + cy - ay) / 0.17));
+      let g = '';
+      for (let i = 0; i <= n; i++) { const x = ax + (cx - ax) * i / n, y = ay + (cy - ay) * i / n, a = P(x, y), c = P(x, y, h); g += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}"/>`; }
+      for (const z of [0.1, 0.22]) { const a = P(ax, ay, z), c = P(cx, cy, z); g += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${c[0].toFixed(1)}" y2="${c[1].toFixed(1)}"/>`; }
+      objs.push({ depth: cx + cy - 0.2, g: `<g class="picket">${g}</g>` });
+    };
+    for (let x = x0; x < x1 - 0.01; x += 1) { const e = Math.min(x + 1, x1); fence(x, y0, e, y0); }
+    for (let x = X0 + 1.4; x < x1 - 0.01; x += 1) fence(x, y1, Math.min(x + 1, x1), y1);
+    for (let y = y0; y < y1 - 0.01; y += 1) { const e = Math.min(y + 1, y1); fence(x0, y, x0, e); fence(x1, y, x1, e); }
+    for (const lx of [X0 - 0.75, X0 + W + 0.6]) { const l = lamp(lx, -0.32); objs.push(l); light += l.light; }
+  }
+
   // subdivisions
   for (const b of blocks) {
-    const { sub, side, X0, W } = b;
+    const { sub, side, X0, W, enclave, out } = b;
     ground += `<g class="district" data-sub="${esc(sub.id)}">` + tile(X0 - 0.4, b.yTop, X0 + W + 1.3, b.yBot, 'g-district') + '</g>';
     block(X0 - 0.5, b.yTop - 0.2, X0 + W + 1.5, b.yBot + 0.2);
     // lane from the avenue + one street per row, ending in a turnaround
     const laneTop = side === 1 ? 2 : Math.min(...b.streets.map(s => s.s0));
     const laneBot = side === 1 ? Math.max(...b.streets.map(s => s.s1)) : 0;
     ground += tile(X0, laneTop, X0 + 1.2, laneBot, 'g-road');
+    if (enclave) ground += tile(X0 - 0.12, FY, X0 + 1.32, -0.35, 'g-walk', 0.001) + tile(X0, FY - 0.2, X0 + 1.2, 0, 'g-paver', 0.002);
     for (const s of b.streets) {
       ground += tile(X0, s.s0, X0 + W, s.s1, 'g-road');
       ground += disc(X0 + W + 0.1, (s.s0 + s.s1) / 2, 0.85, 'g-road', 0, 20);
@@ -295,7 +419,11 @@ export function drawScene(subs, homes, opts = {}) {
     for (const lot of b.lots) {
       ground += tile(lot.x0, lot.y0, lot.x1, lot.y1, 'g-lot');
       ground += tile(lot.x0, lot.y1 - 0.06, lot.x1, lot.y1, 'g-curb', 0.001);
-      if (lot.home) {
+      if (lot.home?.soon) {
+        const cs = comingSoon(lot, lot.home, env);
+        objs.push({ depth: cs.depth, g: cs.g });
+        labels += cs.label;
+      } else if (lot.home) {
         const hs = house(lot.home, lot, env);
         const href = esc(lot.home.url), id = esc(lot.home.id);
         const a = (inner, cls = '') => `<a class="home ${cls}" href="${href}" target="_blank" rel="noopener" data-id="${id}" aria-label="Open ${esc(lot.home.name)}">${inner}</a>`;
@@ -309,9 +437,11 @@ export function drawScene(subs, homes, opts = {}) {
         labels += fs.label;
       }
     }
+    if (enclave) { drawEnclave(b); continue; }
+    if (out) picketFence(b);
     // hedge along the district edge facing the avenue (with a gap for the lane)
     const hy = side === 1 ? b.yTop + 0.05 : b.yBot - 0.3;
-    for (let x = X0 - 0.3; x < X0 + W + 1.2; x += 0.5) {
+    if (!out) for (let x = X0 - 0.3; x < X0 + W + 1.2; x += 0.5) {
       if (x > X0 - 0.45 && x < X0 + 1.35) continue;
       objs.push({ depth: x + hy, g: box(x, hy, Math.min(x + 0.5, X0 + W + 1.2), hy + 0.25, 0, 0.28, { l: 'hedge-l', r: 'hedge-r', t: 'hedge-t' }) });
     }
@@ -401,7 +531,7 @@ export function drawScene(subs, homes, opts = {}) {
     if (free(x, y, 0.5)) { objs.push(tree(x, y, 0.8 + rand() * 0.45, kinds[(rand() * 5) | 0], env)); block(x - 0.5, y - 0.5, x + 0.5, y + 0.5); }
   }
   block(WX0 - 0.8, WY0 - 0.8, WX1 + 0.8, WY1 + 0.8);
-  const land = landscape({ P, poly, tile, disc, box, tree, esc, planeX, planeY, rand, env, block, free, objs, priv: opts.priv || {}, W: { WX0, WX1, WY0, WY1, X0, X1, Y0, Y1 } });
+  const land = landscape({ P, poly, tile, disc, box, tree, esc, planeX, planeY, rand, env, block, free, objs, priv: opts.priv || {}, W: { WX0, WX1, WY0, WY1, NY0, X0, X1, Y0, Y1 } });
   ground = land.ground + ground; light += land.light; signs = land.places + signs;
   // trees across the open land: sparse prairie to the west, leafy woods to the east
   const area = (X1 - X0 + 24) * (Y1 - Y0 + 24);
@@ -419,7 +549,8 @@ export function drawScene(subs, homes, opts = {}) {
   const vb = [Math.min(...xs), Math.min(...ys) - 400, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys) + 400];
   const world = { X0, X1, Y0, Y1, TW, TH };
   // the part worth framing on load: inside the wall plus the gate
-  const innerPts = [P(WX0 - 2, WY0), P(WX1, WY0), P(WX1, WY1), P(WX0 - 2, WY1)];
+  const outPts = blocks.filter(b => b.out).flatMap(b => [P(b.X0 - 2.2, b.yBot), P(b.X0 - 0.4, b.yTop), P(b.X0 + b.W + 1.3, b.yTop)]);
+  const innerPts = [...outPts, P(WX0 - 2, WY0), P(WX1, WY0), P(WX1, WY1), P(WX0 - 2, WY1)];
   const ix = innerPts.map(c => c[0]), iy = innerPts.map(c => c[1]);
   const focus = [Math.min(...ix) - 20, Math.min(...iy) - 70, Math.max(...ix) - Math.min(...ix) + 40, Math.max(...iy) - Math.min(...iy) + 100];
 
