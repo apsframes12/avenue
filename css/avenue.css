@@ -182,3 +182,6 @@ fieldset { border: 0; padding: 0; margin: 0; } legend { font-size: 13px; font-we
 .actions .go { background: var(--gold); color: #17130a; border-color: transparent; }
 .actions .danger { color: #ff8c7a; border-color: rgba(255, 140, 122, .35); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* installed as an app (Dock / home screen): no browser bar, so keep clear of the notch and stop text selection */
+@media (display-mode: standalone) { body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .lock-card input { -webkit-user-select: text; user-select: text; } }
