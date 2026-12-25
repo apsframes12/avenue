@@ -11,6 +11,7 @@ body { font-family: var(--ui); color: var(--ink); background: #0d1117; -webkit-f
 body.t-day   { background: radial-gradient(120% 90% at 50% 0%, #f6f1e3 0%, #dfe6d6 55%, #c9d6c1 100%); }
 body.t-dusk  { background: radial-gradient(120% 90% at 50% 0%, #ffd9a8 0%, #e8a98d 40%, #6e6488 100%); }
 body.t-night { background: radial-gradient(120% 90% at 50% 0%, #1d2a48 0%, #0f1628 55%, #080b14 100%); }
+body.t-dark { background: radial-gradient(120% 90% at 50% 0%, #1a2029 0%, #0e1116 55%, #07080b 100%); }
 button { font: inherit; color: inherit; cursor: pointer; }
 svg { display: block; }
 
@@ -43,6 +44,47 @@ body.locked #map { filter: blur(5px) saturate(.85); transform: scale(1.03); }
 .sale-board { fill: #fffaf0; stroke: #c94b37; stroke-width: .8; }
 .sale-text { font: 700 6px var(--ui); fill: #c94b37; text-anchor: middle; dominant-baseline: middle; letter-spacing: .12em; }
 .win { opacity: .95; }
+.hw-a { fill: #f2eee7; } .hw-b { fill: #d8d2c7; } .hw-c { fill: #e6e2da; } .hw-roof { fill: #cfcac0; }
+.ch-l { fill: #b9b1a3; } .ch-r { fill: #9e9688; } .ch-t { fill: #7d766b; } .glass { fill: #a8bfca; }
+.logo-tile { fill: #0b0b0c; stroke-width: 1.6; }
+.dir-ico.logo { background: #0b0b0c; } .dir-ico.logo svg { width: 26px; height: 26px; }
+
+/* ---------- dark theme (default) ---------- */
+.t-dark {
+  --d-field: #0f1411; --d-land: #141a16; --d-district: #18201a; --d-lot: #1d261f;
+}
+.t-dark .g-field { fill: var(--d-field); }
+.t-dark .g-land { fill: var(--d-land); }
+.t-dark .g-district { fill: var(--d-district); }
+.t-dark .g-lot { fill: var(--d-lot); }
+.t-dark .g-road { fill: #23262b; }
+.t-dark .g-walk, .t-dark .g-curb { fill: #34332f; }
+.t-dark .g-path { fill: #3a3832; }
+.t-dark .g-dash { fill: #8b8576; opacity: .6; }
+.t-dark .g-plot { fill: #4a4232; opacity: .5; }
+.t-dark .shadow { fill: #000; opacity: .35; }
+.t-dark .shrub { fill: #2d4a2c; } .t-dark .shrub.b { fill: #36562f; }
+.t-dark .trunk { stroke: #3b3026; }
+.t-dark .crown.a { fill: #22382a; } .t-dark .crown.b { fill: #2a4430; } .t-dark .crown.c { fill: #1c3024; }
+.t-dark .crown-hi { opacity: .05; }
+.t-dark .hedge-l { fill: #253b26; } .t-dark .hedge-r { fill: #1c2f1e; } .t-dark .hedge-t { fill: #2e4a2f; }
+.t-dark .wall-l { fill: #3a3833; } .t-dark .wall-r { fill: #2a2925; } .t-dark .wall-t { fill: #4a4740; }
+.t-dark .pier-l { fill: #45423b; } .t-dark .pier-r { fill: #312f2a; } .t-dark .pier-t { fill: #55524a; }
+.t-dark .cap-l { fill: #2a2824; } .t-dark .cap-r { fill: #1f1e1b; } .t-dark .cap-t { fill: #3a3833; }
+.t-dark .stone { fill: #4a4740; } .t-dark .stone-top { fill: #5a564d; } .t-dark .stone-d { fill: #36342f; } .t-dark .stone-dd { fill: #2a2925; }
+.t-dark .water { fill: #1f5d73; } .t-dark .jet { stroke: #8fd3ea; } .t-dark .spray { fill: #bfeaf6; opacity: .7; }
+.t-dark .hw-a { fill: #3b3d42; } .t-dark .hw-b { fill: #2b2d31; } .t-dark .hw-c { fill: #44464c; } .t-dark .hw-roof { fill: #2f3136; }
+.t-dark .ch-l { fill: #2d2f33; } .t-dark .ch-r { fill: #222327; } .t-dark .ch-t { fill: #18191c; }
+.t-dark .glass { fill: #3d4c58; }
+.t-dark .lamp-post { stroke: #55585f; } .t-dark .lamp-head { fill: #6a6d74; }
+.t-dark .gate, .t-dark .arch { stroke: #8a8577; }
+.t-dark .sale-board { fill: #2a2925; stroke: #e0705c; } .t-dark .sale-text { fill: #f08a75; }
+.t-dark .post { stroke: #5a4c3c; }
+.t-dark .stem { stroke: rgba(255, 255, 255, .35); }
+.t-dark .plate rect { fill: rgba(8, 9, 11, .88); stroke: rgba(255, 255, 255, .1); }
+.t-dark .lights { opacity: .55; }
+.t-dark .glow { opacity: .75; }
+.t-dark .tint { opacity: 0; }
 .gate { stroke: #24272d; stroke-width: 1.3; transition: transform 1.6s cubic-bezier(.65, 0, .25, 1) .15s; }
 .gate .rail { stroke-width: 1.9; }
 body:not(.locked) .gate-a { transform: translate(36px, -18px); }

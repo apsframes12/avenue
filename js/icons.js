@@ -20,3 +20,11 @@ export const ICONS = {
   globe:  '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
 };
 export const ICON_NAMES = Object.keys(ICONS);
+
+// Each app's own mark, as drawn in that app (30x30 viewBox, for a dark tile).
+export const LOGOS = {
+  'legacy-arm':    '<path d="M4 3h7v17h12l-3 7H4z" fill="#fff"/><path d="M15 3h11l-4 9h-7z" fill="#c8ff3d"/>',
+  'legacy-studio': '<path d="M4 3h7v17h12l-3 7H4z" fill="#fff"/><path d="M15 3h11l-4 9h-7z" fill="#ff4d2e"/>',
+  'programfit':    '<g transform="translate(-1 -1)"><path d="M8 6h11l5 5v5l-5 5h-5v6H8z" fill="#fff"/><path d="M14 11h4l1 1v3l-1 1h-4z" fill="#0b0b0c"/><path d="M19 22h6l-3 5h-6z" fill="#2E8FE0"/></g>',
+  'eyeline':       '<rect x="4.5" y="4.5" width="21" height="21" rx="5.5" fill="none" stroke="#ff5a3c" stroke-width="3"/><rect x="10" y="10" width="10" height="10" rx="2" fill="#ff5a3c"/>',
+};

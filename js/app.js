@@ -1,7 +1,7 @@
 // The Avenue — page logic: lock, map, pan/zoom, editing, directory.
-import { SUBDIVISIONS, HOMES } from './homes.js';
-import { ICONS, ICON_NAMES } from './icons.js';
-import { drawScene, esc, isLight } from './scene.js';
+import { SUBDIVISIONS, HOMES } from './homes.js?v=3';
+import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=3';
+import { drawScene, esc, isLight } from './scene.js?v=3';
 
 const $ = id => document.getElementById(id);
 const body = document.body, svg = $('map'), world = $('world');
@@ -40,7 +40,7 @@ function timeOfDay() {
 function applySky() {
   const mode = localStorage.getItem(SKY) || 'auto';
   const t = mode === 'auto' ? timeOfDay() : mode;
-  body.classList.remove('t-day', 't-dusk', 't-night'); body.classList.add('t-' + t);
+  body.classList.remove('t-day', 't-dusk', 't-night', 't-dark'); body.classList.add('t-' + t);
   $('skyIcon').innerHTML = SKY_ICONS[mode] || SKY_ICONS.auto;
   $('btnSky').setAttribute('aria-label', mode === 'auto' ? 'Sky follows the time' : mode === 'day' ? 'Always day' : 'Always night');
   $('btnSky').title = $('btnSky').getAttribute('aria-label');
@@ -148,6 +148,7 @@ svg.addEventListener('click', e => {
 
 /* ---------------- directory ---------------- */
 function icoTile(h) {
+  if (LOGOS[h.logo]) return `<span class="dir-ico logo" style="box-shadow:inset 0 0 0 1.5px ${esc(h.color)}"><svg viewBox="0 0 30 30">${LOGOS[h.logo]}</svg></span>`;
   const ink = isLight(h.color) ? '#111214' : '#fff';
   return `<span class="dir-ico" style="background:${esc(h.color)}"><svg viewBox="0 0 24 24" stroke="${ink}">${ICONS[h.icon] || ICONS.spark}</svg></span>`;
 }
@@ -193,7 +194,7 @@ function buildPickers() {
   $('f_style').innerHTML = [['modern', 'Modern'], ['classic', 'Classic'], ['tall', 'Two-storey']].map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
   $('f_color').innerHTML = SWATCHES.map(c => `<button type="button" data-v="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('') + '<input type="color" id="f_custom" aria-label="Custom colour">';
   $('f_icon').innerHTML = ICON_NAMES.map(n => `<button type="button" data-v="${n}" aria-label="${n}"><svg viewBox="0 0 24 24">${ICONS[n]}</svg></button>`).join('');
-  for (const k of ['style', 'color', 'icon']) $('f_' + k).onclick = e => { const b = e.target.closest('button'); if (b) { pick[k] = b.dataset.v; syncPickers(); } };
+  for (const k of ['style', 'color', 'icon']) $('f_' + k).onclick = e => { const b = e.target.closest('button'); if (b) { pick[k] = b.dataset.v; if (k === 'icon') pick.logo = null; syncPickers(); } };
   $('f_custom').oninput = e => { pick.color = e.target.value; syncPickers(); };
 }
 function syncPickers() {
@@ -211,7 +212,7 @@ function openHome(id, sub) {
   $('homeTitle').textContent = h ? 'Edit ' + h.name : 'Build a home';
   $('f_name').value = h?.name || ''; $('f_url').value = h?.url || ''; $('f_tag').value = h?.tagline || ''; $('f_newsub').value = '';
   fillSubSelect(h?.sub || sub);
-  pick = { style: h?.style || 'classic', color: h?.color || SWATCHES[(homes().length + 4) % SWATCHES.length], icon: h?.icon || 'spark' };
+  pick = { logo: h?.logo || null, style: h?.style || 'classic', color: h?.color || SWATCHES[(homes().length + 4) % SWATCHES.length], icon: h?.icon || 'spark' };
   $('f_custom').value = pick.color; syncPickers();
   $('homeRemove').hidden = !h; $('homeErr').textContent = '';
   $('homeDlg').showModal(); setTimeout(() => $('f_name').focus(), 30);
@@ -229,7 +230,7 @@ $('homeForm').onsubmit = e => {
     sub = slug(nm); local.subs[sub] = { id: sub, name: nm, note: '' };
   }
   const id = editingId || slug(name);
-  local.homes[id] = { id, sub, name, url, tagline: $('f_tag').value.trim(), icon: pick.icon, color: pick.color, style: pick.style };
+  local.homes[id] = { id, sub, name, url, tagline: $('f_tag').value.trim(), icon: pick.icon, color: pick.color, style: pick.style, ...(pick.logo ? { logo: pick.logo } : {}) };
   local.removed = local.removed.filter(x => x !== id);
   saveLocal(); $('homeDlg').close(); render(); toast(editingId ? 'Home updated' : `${name} moved in`);
 };
