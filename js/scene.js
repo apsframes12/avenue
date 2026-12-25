@@ -1,0 +1,348 @@
+// The Avenue — draws the neighborhood as an isometric SVG.
+// Pure function of (subdivisions, homes): returns { svg, viewBox }.
+import { ICONS } from './icons.js';
+
+const TW = 56, TH = 28, ZH = 30;            // tile width/height, height scale
+const P = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
+const pts = a => a.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const paint = v => v.startsWith('#') || v.startsWith('rgb') ? `fill="${v}"` : `class="${v}"`;
+
+export function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const t = f < 0 ? 0 : 255, p = Math.abs(f);
+  r = Math.round((t - r) * p + r); g = Math.round((t - g) * p + g); b = Math.round((t - b) * p + b);
+  return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+}
+export function isLight(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
+}
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const poly = (p, v, extra = '') => `<polygon points="${pts(p)}" ${paint(v)}${extra}/>`;
+const tile = (x0, y0, x1, y1, v, z = 0, extra = '') => poly([P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)], v, extra);
+function disc(cx, cy, r, v, z = 0, n = 28) {
+  const a = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; a.push(P(cx + Math.cos(t) * r, cy + Math.sin(t) * r, z)); }
+  return poly(a, v);
+}
+function box(x0, y0, x1, y1, z0, z1, c) {
+  return poly([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], c.l) +
+         poly([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], c.r) +
+         poly([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], c.t);
+}
+// window helpers on the two visible walls
+const onFront = (y, xa, xb, za, zb, v) => poly([P(xa, y, za), P(xb, y, za), P(xb, y, zb), P(xa, y, zb)], v);
+const onSide = (x, ya, yb, za, zb, v) => poly([P(x, ya, za), P(x, yb, za), P(x, yb, zb), P(x, ya, zb)], v);
+// text painted onto a wall: plane facing +y (runs along x) or facing +x (runs along y)
+const planeY = (x, y, z) => { const [a, b] = P(x, y, z); return `matrix(0.894 0.447 0 1 ${a.toFixed(1)} ${b.toFixed(1)})`; };
+const planeX = (x, y, z) => { const [a, b] = P(x, y, z); return `matrix(0.894 -0.447 0 1 ${a.toFixed(1)} ${b.toFixed(1)})`; };
+
+const STYLE = {
+  modern:  { w: 2.15, d: 1.65, h: 1.0,  rh: 0,    wall: '#f1eee8', side: '#d9d4ca' },
+  classic: { w: 1.9,  d: 1.5,  h: 0.82, rh: 0.72, wall: '#f4efe4', side: '#dcd4c4' },
+  tall:    { w: 1.6,  d: 1.42, h: 1.55, rh: 0.66, wall: '#ece9e2', side: '#d3cec4' },
+};
+
+/* ------------------------------------------------------------------ */
+function house(home, lot) {
+  const s = STYLE[home.style] || STYLE.classic;
+  const color = /^#[0-9a-f]{6}$/i.test(home.color) ? home.color : '#c8ff3d';
+  const lx0 = lot.x0, lx1 = lot.x1, ly0 = lot.y0, ly1 = lot.y1;
+  const x0 = lx0 + (lx1 - lx0 - s.w) / 2, x1 = x0 + s.w, y0 = ly0 + 0.45, y1 = y0 + s.d;
+  const ym = (y0 + y1) / 2, h = s.h, top = h + s.rh;
+  const dx = x0 + 0.42;                               // door / path line
+  const glass = '#a8bfca', frame = shade(color, -0.5);
+  let g = '', light = '';
+  const win = (svg) => { g += svg.replace('/>', ' class="win"/>'); light += svg.replace('/>', ' class="glow"/>'); };
+
+  // lawn details: path to the street, shadow, then the house
+  g += tile(dx - 0.2, y1, dx + 0.2, lot.street, 'g-path', 0.002);
+  const sh = 0.55 + h * 0.5;
+  g += poly([P(x1, y0), P(x1 + sh, y0 - sh * 0.35), P(x1 + sh, y1 - sh * 0.35), P(x1, y1)], 'shadow');
+
+  if (home.style === 'modern') {
+    g += box(x0, y0, x1, y1, 0, h, { l: s.wall, r: s.side, t: '#e6e2da' });
+    // parapet in the app colour
+    g += box(x0, y0, x1, y1, h, h + 0.12, { l: color, r: shade(color, -0.22), t: shade(color, 0.25) });
+    g += tile(x0 + 0.08, y0 + 0.08, x1 - 0.08, y1 - 0.08, '#cfcac0', h + 0.12);
+    // big glass front, door, side strip window
+    win(onFront(y1, x0 + 0.82, x1 - 0.16, 0.14, h - 0.14, glass));
+    g += onFront(y1, x0 + 0.2, x0 + 0.62, 0, 0.66, frame);
+    g += onFront(y1, x0 + 0.16, x0 + 0.66, 0.66, 0.72, color);
+    win(onSide(x1, y0 + 0.28, y1 - 0.28, 0.48, 0.8, glass));
+  } else {
+    const floors = home.style === 'tall' ? 2 : 1;
+    g += box(x0, y0, x1, y1, 0, h, { l: s.wall, r: s.side, t: s.wall });
+    if (floors === 2) g += onFront(y1, x0, x1, h / 2 - 0.02, h / 2 + 0.02, s.side);
+    // roof: back slope, gable end, front slope (front slope carries the colour)
+    const e = 0.14, roofBack = shade(color, -0.28), roof = shade(color, -0.06);
+    g += poly([P(x0 - e, y0 - e, h), P(x1 + e, y0 - e, h), P(x1 + e, ym, top), P(x0 - e, ym, top)], roofBack);
+    g += poly([P(x1, y0, h), P(x1, y1, h), P(x1, ym, top)], s.side);
+    if (home.style === 'classic') g += box(x0 + 0.35, y0 + 0.2, x0 + 0.62, y0 + 0.45, h + 0.2, top + 0.25, { l: '#b9b1a3', r: '#9e9688', t: '#7d766b' });
+    g += poly([P(x0 - e, ym, top), P(x1 + e, ym, top), P(x1 + e, y1 + e, h), P(x0 - e, y1 + e, h)], roof);
+    g += poly([P(x1 + e, ym, top), P(x1 + e, y1 + e, h), P(x1 + e, y1 + e, h - 0.05), P(x1 + e, ym, top - 0.05)], shade(color, -0.4));
+    // door + windows
+    g += onFront(y1, x0 + 0.22, x0 + 0.6, 0, 0.62, frame);
+    for (let f = 0; f < floors; f++) {
+      const zb = f * (h / 2) + (floors === 2 ? 0.2 : 0.3), zt = zb + (floors === 2 ? 0.42 : 0.36);
+      if (f === 1) win(onFront(y1, x0 + 0.22, x0 + 0.6, zb, zt, glass));
+      win(onFront(y1, x0 + 0.86, x1 - 0.22, zb, zt, glass));
+      win(onSide(x1, ym - 0.3, ym + 0.3, zb, zt, glass));
+    }
+  }
+  // front shrubs and a little lamp by the path
+  g += `<circle cx="${P(x0 + 0.08, y1 + 0.2)[0]}" cy="${P(x0 + 0.08, y1 + 0.2, 0.18)[1]}" r="5.5" class="shrub"/>`;
+  g += `<circle cx="${P(x1 - 0.1, y1 + 0.22)[0]}" cy="${P(x1 - 0.1, y1 + 0.22, 0.16)[1]}" r="6.5" class="shrub b"/>`;
+
+  const peak = home.style === 'modern' ? P((x0 + x1) / 2, ym, h + 0.12) : P((x0 + x1) / 2, ym, top);
+  const anchor = [peak[0], peak[1] - 34];
+  const ink = isLight(color) ? '#111214' : '#ffffff';
+  const badge = `<line x1="${anchor[0]}" y1="${anchor[1] + 18}" x2="${peak[0]}" y2="${peak[1] - 3}" class="stem"/>
+    <g transform="translate(${anchor[0].toFixed(1)} ${anchor[1].toFixed(1)})"><g class="badge">
+      <rect x="-18" y="-18" width="36" height="36" rx="10" fill="${color}"/>
+      <rect x="-18" y="-18" width="36" height="36" rx="10" class="badge-sheen"/>
+      <svg x="-11" y="-11" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[home.icon] || ICONS.spark}</svg>
+    </g></g>`;
+  const lp = P((lx0 + lx1) / 2 + 0.25, ly1 + 0.05);
+  const w = Math.max(54, home.name.length * 6.4 + 22);
+  const label = `<g class="plate" transform="translate(${lp[0].toFixed(1)} ${(lp[1] + 4).toFixed(1)})"><rect x="${-w / 2}" y="-10" width="${w}" height="20" rx="10"/><text y="0.5">${esc(home.name)}</text></g>`;
+  return { depth: (x0 + x1) / 2 + ym, g, light, badge, label };
+}
+
+function forSale(lot, sub) {
+  const cx = (lot.x0 + lot.x1) / 2, cy = (lot.y0 + lot.y1) / 2 + 0.2;
+  let g = '';
+  g += tile(lot.x0 + 0.5, lot.y0 + 0.5, lot.x1 - 0.5, lot.y1 - 0.7, 'g-plot', 0.003);
+  for (const [px, py] of [[lot.x0 + 0.5, lot.y0 + 0.5], [lot.x1 - 0.5, lot.y0 + 0.5], [lot.x1 - 0.5, lot.y1 - 0.7], [lot.x0 + 0.5, lot.y1 - 0.7]]) {
+    const a = P(px, py), b = P(px, py, 0.22); g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="stake"/>`;
+  }
+  const a = P(cx, cy), b = P(cx, cy, 1.05);
+  g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="post"/>`;
+  g += poly([P(cx - 0.55, cy, 0.62), P(cx + 0.55, cy, 0.62), P(cx + 0.55, cy, 1.0), P(cx - 0.55, cy, 1.0)], 'sale-board');
+  g += `<text class="sale-text" transform="${planeY(cx, cy, 0.81)}">FOR SALE</text>`;
+  const lp = P(cx + 0.2, lot.y1 + 0.05);
+  const label = `<g class="plate ghost" transform="translate(${lp[0].toFixed(1)} ${(lp[1] + 4).toFixed(1)})"><rect x="-44" y="-10" width="88" height="20" rx="10"/><text y="0.5">+ Add a home</text></g>`;
+  return { depth: cx + cy, g: `<g class="sale" data-sub="${esc(sub.id)}">${g}</g>`, label: `<g class="sale" data-sub="${esc(sub.id)}">${label}</g>` };
+}
+
+function tree(x, y, s, kind) {
+  const base = P(x, y), top = P(x, y, 0.75 * s);
+  const r = 9 * s;
+  let g = `<ellipse cx="${base[0] + 7 * s}" cy="${base[1] + 1}" rx="${r * 1.05}" ry="${r * 0.42}" class="shadow"/>`;
+  g += `<line x1="${base[0]}" y1="${base[1]}" x2="${top[0]}" y2="${top[1]}" class="trunk" stroke-width="${2.2 * s}"/>`;
+  if (kind === 'cypress') {
+    g += `<ellipse cx="${top[0]}" cy="${top[1] - r * 0.9}" rx="${r * 0.55}" ry="${r * 1.45}" class="crown c"/>`;
+    g += `<ellipse cx="${top[0] - r * 0.15}" cy="${top[1] - r * 1.05}" rx="${r * 0.3}" ry="${r * 1.0}" class="crown-hi"/>`;
+  } else {
+    g += `<circle cx="${top[0]}" cy="${top[1] - r * 0.55}" r="${r}" class="crown ${kind}"/>`;
+    g += `<circle cx="${top[0] - r * 0.35}" cy="${top[1] - r * 0.85}" r="${r * 0.55}" class="crown-hi"/>`;
+  }
+  return { depth: x + y, g };
+}
+function lamp(x, y) {
+  const a = P(x, y), b = P(x, y, 1.35);
+  return {
+    depth: x + y,
+    g: `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="lamp-post"/><circle cx="${b[0]}" cy="${b[1]}" r="2.6" class="lamp-head"/>`,
+    light: `<circle cx="${b[0]}" cy="${b[1]}" r="22" class="halo"/><circle cx="${b[0]}" cy="${b[1]}" r="3" class="bulb"/><ellipse cx="${a[0]}" cy="${a[1]}" rx="26" ry="12" class="pool"/>`,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+export function layout(subs, homes) {
+  const PER_ROW = 3, LOT = 3.2, ROW = 5.0, LANE = 1.2;
+  const blocks = subs.map((sub, k) => {
+    const mine = homes.filter(h => h.sub === sub.id);
+    const slots = mine.length + 1;
+    const rows = Math.ceil(slots / PER_ROW);
+    const side = k % 2 === 0 ? 1 : -1;
+    const col = Math.floor(k / 2);
+    const X0 = 2 + col * (LANE + PER_ROW * LOT + 4.2);
+    const W = LANE + PER_ROW * LOT + 0.4;
+    const lots = [];
+    const streets = [];
+    for (let r = 0; r < rows; r++) {
+      let s0, s1, ly0, ly1;
+      if (side === 1) { ly0 = 2.7 + r * ROW; ly1 = ly0 + LOT; s0 = ly1 + 0.2; s1 = s0 + 1.1; }
+      else { s1 = -1.35 - r * ROW; s0 = s1 - 1.1; ly1 = s0 - 0.2; ly0 = ly1 - LOT; }
+      streets.push({ s0, s1 });
+      for (let c = 0; c < PER_ROW; c++) {
+        const j = r * PER_ROW + c; if (j >= slots) break;
+        const x0 = X0 + LANE + 0.25 + c * LOT;
+        lots.push({ x0: x0 + 0.1, x1: x0 + LOT - 0.15, y0: ly0, y1: ly1, street: s0, home: mine[j] || null });
+      }
+    }
+    const yTop = side === 1 ? 2.35 : Math.min(...streets.map(s => s.s0)) - LOT - 0.5;
+    const yBot = side === 1 ? Math.max(...streets.map(s => s.s1)) + 0.5 : -0.35;
+    return { sub, side, X0, W, lots, streets, rows, yTop, yBot };
+  });
+  return blocks;
+}
+
+export function drawScene(subs, homes, opts = {}) {
+  const blocks = layout(subs, homes);
+  const xEnd = Math.max(10, ...blocks.map(b => b.X0 + b.W + 1.5));
+  const WX0 = -3, WX1 = xEnd + 4.2;
+  const WY0 = Math.min(-3.2, ...blocks.map(b => b.yTop - 1.2));
+  const WY1 = Math.max(5.2, ...blocks.map(b => b.yBot + 1.2));
+  const F = 5;                                  // field around the wall
+  const rand = rng(7 + homes.length * 31 + subs.length * 7);
+
+  let ground = '', objs = [], light = '', badges = '', labels = '', signs = '';
+  const blocked = [];                           // rectangles trees must avoid
+  const block = (x0, y0, x1, y1) => blocked.push([x0, y0, x1, y1]);
+
+  // fields, land, avenue
+  ground += tile(WX0 - F - 7, WY0 - F, WX1 + F, WY1 + F, 'g-field');
+  ground += tile(WX0, WY0, WX1, WY1, 'g-land');
+  ground += tile(WX0 - F - 7, -0.35, xEnd, 2.35, 'g-walk');
+  ground += tile(WX0 - F - 7, 0, xEnd, 2, 'g-road');
+  block(WX0 - F - 8, -0.6, xEnd + 4, 2.6);
+  for (let x = WX0 - F - 6.5; x < xEnd - 0.6; x += 1.15) ground += tile(x, 0.97, x + 0.55, 1.03, 'g-dash', 0.001);
+  // roundabout + fountain at the end of the avenue
+  const RX = xEnd + 1.3, RY = 1;
+  ground += disc(RX, RY, 2.35, 'g-walk') + disc(RX, RY, 2.0, 'g-road') + disc(RX, RY, 1.05, 'g-district') + disc(RX, RY, 0.95, 'g-lot');
+  block(RX - 2.6, RY - 2.6, RX + 2.6, RY + 2.6);
+  {
+    let g = disc(RX, RY, 0.62, 'stone', 0.0) + disc(RX, RY, 0.62, 'stone-top', 0.16) + disc(RX, RY, 0.5, 'water', 0.161);
+    const a = P(RX, RY, 0.16), b = P(RX, RY, 0.75);
+    g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="jet"/><circle cx="${b[0]}" cy="${b[1]}" r="3.2" class="spray"/>`;
+    objs.push({ depth: RX + RY, g });
+    light += `<circle cx="${P(RX, RY, 0.3)[0]}" cy="${P(RX, RY, 0.3)[1]}" r="26" class="halo cool"/>`;
+  }
+
+  // subdivisions
+  for (const b of blocks) {
+    const { sub, side, X0, W } = b;
+    ground += `<g class="district" data-sub="${esc(sub.id)}">` + tile(X0 - 0.4, b.yTop, X0 + W + 1.3, b.yBot, 'g-district') + '</g>';
+    block(X0 - 0.5, b.yTop - 0.2, X0 + W + 1.5, b.yBot + 0.2);
+    // lane from the avenue + one street per row, ending in a turnaround
+    const laneTop = side === 1 ? 2 : Math.min(...b.streets.map(s => s.s0));
+    const laneBot = side === 1 ? Math.max(...b.streets.map(s => s.s1)) : 0;
+    ground += tile(X0, laneTop, X0 + 1.2, laneBot, 'g-road');
+    for (const s of b.streets) {
+      ground += tile(X0, s.s0, X0 + W, s.s1, 'g-road');
+      ground += disc(X0 + W + 0.1, (s.s0 + s.s1) / 2, 0.85, 'g-road', 0, 20);
+    }
+    for (const lot of b.lots) {
+      ground += tile(lot.x0, lot.y0, lot.x1, lot.y1, 'g-lot');
+      ground += tile(lot.x0, lot.y1 - 0.06, lot.x1, lot.y1, 'g-curb', 0.001);
+      if (lot.home) {
+        const hs = house(lot.home, lot);
+        const href = esc(lot.home.url), id = esc(lot.home.id);
+        const a = (inner, cls = '') => `<a class="home ${cls}" href="${href}" target="_blank" rel="noopener" data-id="${id}" aria-label="Open ${esc(lot.home.name)}">${inner}</a>`;
+        objs.push({ depth: hs.depth, g: a(`<g>${hs.g}</g>`) });
+        light += hs.light;
+        badges += a(hs.badge, 'pin');
+        labels += a(hs.label);
+      } else {
+        const fs = forSale(lot, sub);
+        objs.push({ depth: fs.depth, g: fs.g });
+        labels += fs.label;
+      }
+    }
+    // hedge along the district edge facing the avenue (with a gap for the lane)
+    const hy = side === 1 ? b.yTop + 0.05 : b.yBot - 0.3;
+    for (let x = X0 - 0.3; x < X0 + W + 1.2; x += 0.5) {
+      if (x > X0 - 0.45 && x < X0 + 1.35) continue;
+      objs.push({ depth: x + hy, g: box(x, hy, Math.min(x + 0.5, X0 + W + 1.2), hy + 0.25, 0, 0.28, { l: 'hedge-l', r: 'hedge-r', t: 'hedge-t' }) });
+    }
+    // monument sign at the lane mouth
+    const len = Math.max(1.5, sub.name.length * 0.15 + 0.5);
+    const sy0 = side === 1 ? 2.55 : -0.95, sy1 = sy0 + 0.32;
+    const sx1 = X0 - 0.25, sx0 = sx1 - len;
+    let sg = box(sx0 - 0.08, sy0 - 0.04, sx1 + 0.08, sy1 + 0.04, 0, 0.1, { l: 'stone-d', r: 'stone-dd', t: 'stone' });
+    sg += box(sx0, sy0, sx1, sy1, 0.1, 0.62, { l: 'sign-face', r: 'sign-side', t: 'sign-top' });
+    sg += `<text class="sign-text" transform="${planeY((sx0 + sx1) / 2, sy1, 0.37)}">${esc(sub.name)}</text>`;
+    objs.push({ depth: sx1 + sy1, g: `<g class="sub-sign" data-sub="${esc(sub.id)}" tabindex="-1">${sg}</g>` });
+    const lp = P((sx0 + sx1) / 2, sy1, 1.45);
+    signs += `<g class="sub-edit" data-sub="${esc(sub.id)}" transform="translate(${lp[0].toFixed(1)} ${lp[1].toFixed(1)})"><rect x="-30" y="-11" width="60" height="22" rx="11"/><text y="0.5">Rename</text></g>`;
+    light += `<ellipse cx="${P((sx0 + sx1) / 2, sy1 + 0.3)[0]}" cy="${P((sx0 + sx1) / 2, sy1 + 0.3)[1]}" rx="${len * 18}" ry="12" class="pool warm"/>`;
+  }
+
+  // the wall with its gate on the avenue
+  const WT = 0.22, WH = 0.5, wc = { l: 'wall-l', r: 'wall-r', t: 'wall-t' }, pc = { l: 'pier-l', r: 'pier-r', t: 'pier-t' };
+  const seg = (x0, y0, x1, y1) => objs.push({ depth: x1 + y1 - 0.2, g: box(x0, y0, x1, y1, 0, WH, wc) });
+  const pier = (x, y, hgt = 0.72, s = 0.36) => objs.push({ depth: x + y + s, g: box(x - s / 2, y - s / 2, x + s / 2, y + s / 2, 0, hgt, pc) + box(x - s / 2 - 0.05, y - s / 2 - 0.05, x + s / 2 + 0.05, y + s / 2 + 0.05, hgt, hgt + 0.08, { l: 'cap-l', r: 'cap-r', t: 'cap-t' }) });
+  for (let x = WX0; x < WX1; x += 1) { seg(x, WY0, Math.min(x + 1, WX1), WY0 + WT); seg(x, WY1 - WT, Math.min(x + 1, WX1), WY1); }
+  for (let y = WY0; y < WY1; y += 1) {
+    const y1 = Math.min(y + 1, WY1);
+    seg(WX1 - WT, y, WX1, y1);
+    if (y < -0.85) seg(WX0, y, WX0 + WT, Math.min(y1, -0.85));
+    if (y1 > 2.85) seg(WX0, Math.max(y, 2.85), WX0 + WT, y1);
+  }
+  for (let x = WX0 + 4; x < WX1 - 1; x += 4) { pier(x, WY0 + WT / 2); pier(x, WY1 - WT / 2); }
+  for (let y = WY0 + 4; y < WY1 - 1; y += 4) { pier(WX1 - WT / 2, y); if (y < -1.4 || y > 3.4) pier(WX0 + WT / 2, y); }
+  // gate posts, sliding gates, arch and lanterns
+  const GX = WX0 + WT / 2;
+  pier(GX, -0.6, 1.75, 0.5); pier(GX, 2.6, 1.75, 0.5);
+  const gate = (ya, yb, cls) => {
+    let g = '';
+    for (let y = ya; y <= yb + 0.001; y += 0.16) { const a = P(GX, y, 0.06), c = P(GX, y, 1.0 + 0.08 * Math.sin((y - ya) / (yb - ya) * Math.PI)); g += `<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}"/>`; }
+    for (const z of [0.1, 0.55]) { const a = P(GX, ya, z), c = P(GX, yb, z); g += `<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" class="rail"/>`; }
+    return `<g class="gate ${cls}">${g}</g>`;
+  };
+  objs.push({ depth: GX + 1.0, g: gate(-0.32, 1.0, 'gate-a') + gate(1.0, 2.32, 'gate-b') });
+  {
+    const L = P(GX, 2.6, 1.85), R = P(GX, -0.6, 1.85), M = P(GX, 1, 2.62);
+    let g = `<path d="M${L[0]},${L[1]} Q${M[0]},${M[1] - 18} ${R[0]},${R[1]}" class="arch"/>`;
+    g += `<path d="M${L[0]},${L[1] + 7} Q${M[0]},${M[1] - 9} ${R[0]},${R[1] + 7}" class="arch thin"/>`;
+    g += poly([P(GX, 2.4, 2.2), P(GX, -0.4, 2.2), P(GX, -0.4, 2.78), P(GX, 2.4, 2.78)], 'arch-plate');
+    g += `<text class="arch-text" transform="${planeX(GX, 1, 2.49)}">THE AVENUE</text>`;
+    signs += g;
+    for (const y of [-0.6, 2.6]) { const p = P(GX, y, 2.0); light += `<circle cx="${p[0]}" cy="${p[1]}" r="18" class="halo"/><circle cx="${p[0]}" cy="${p[1]}" r="2.6" class="bulb"/>`; signs += `<circle cx="${p[0]}" cy="${p[1]}" r="2.4" class="lantern"/>`; }
+  }
+
+  // street lamps along the avenue
+  for (let x = WX0 + 1.6; x < xEnd - 0.5; x += 3.2) {
+    const y = ((x - WX0) / 3.2 | 0) % 2 ? 2.2 : -0.2;
+    const l = lamp(x, y); objs.push(l); light += l.light;
+  }
+  // trees: avenue rows, then scattered on open land and in the fields
+  const free = (x, y, pad = 0.45) => !blocked.some(([a, b, c, d]) => x > a - pad && x < c + pad && y > b - pad && y < d + pad);
+  const inWall = (x, y) => x > WX0 + 0.6 && x < WX1 - 0.6 && y > WY0 + 0.6 && y < WY1 - 0.6;
+  const kinds = ['a', 'b', 'cypress', 'a', 'b'];
+  for (let i = 0; i < 260; i++) {
+    const x = WX0 + 0.6 + rand() * (WX1 - WX0 - 1.2), y = WY0 + 0.6 + rand() * (WY1 - WY0 - 1.2);
+    if (free(x, y, 0.5)) { objs.push(tree(x, y, 0.8 + rand() * 0.45, kinds[(rand() * 5) | 0])); block(x - 0.5, y - 0.5, x + 0.5, y + 0.5); }
+  }
+  for (let i = 0; i < 420; i++) {
+    const x = WX0 - F - 6 + rand() * (WX1 - WX0 + 2 * F + 6), y = WY0 - F + 0.5 + rand() * (WY1 - WY0 + 2 * F - 1);
+    if (inWall(x, y) || (x > WX0 - 0.8 && x < WX1 + 0.8 && y > WY0 - 0.8 && y < WY1 + 0.8)) continue;
+    if (free(x, y, 0.6)) { objs.push(tree(x, y, 0.85 + rand() * 0.6, kinds[(rand() * 5) | 0])); block(x - 0.7, y - 0.7, x + 0.7, y + 0.7); }
+  }
+
+  objs.sort((a, b) => a.depth - b.depth);
+  // bounds from the field corners (+ room above for pins)
+  const corners = [P(WX0 - F - 7, WY0 - F), P(WX1 + F, WY0 - F), P(WX1 + F, WY1 + F), P(WX0 - F - 7, WY1 + F)];
+  const xs = corners.map(c => c[0]), ys = corners.map(c => c[1]);
+  const vb = [Math.min(...xs), Math.min(...ys) - 60, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys) + 60];
+  // the part worth framing on load: inside the wall plus the gate
+  const inner = [P(WX0 - 2, WY0), P(WX1, WY0), P(WX1, WY1), P(WX0 - 2, WY1)];
+  const ix = inner.map(c => c[0]), iy = inner.map(c => c[1]);
+  const focus = [Math.min(...ix) - 20, Math.min(...iy) - 70, Math.max(...ix) - Math.min(...ix) + 40, Math.max(...iy) - Math.min(...iy) + 100];
+
+  const svg = `
+    <defs>
+      <radialGradient id="halo"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+      <radialGradient id="halo-cool"><stop offset="0" stop-color="#9fe3ff" stop-opacity=".6"/><stop offset="1" stop-color="#5cc8ff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
+    </defs>
+    <g class="ground">${ground}</g>
+    <g class="objects">${objs.map(o => o.g).join('')}</g>
+    <rect class="tint" x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}"/>
+    <g class="lights">${light}</g>
+    <g class="signs">${signs}</g>
+    <g class="labels">${labels}</g>
+    <g class="pins">${badges}</g>`;
+  // the homes themselves, for narrow screens
+  const cp = [P(WX0 - 0.5, 1), P(RX + 2.4, RY)];
+  for (const b of blocks) cp.push(P(b.X0 - 0.4, b.yTop), P(b.X0 + b.W + 1.3, b.yTop), P(b.X0 + b.W + 1.3, b.yBot), P(b.X0 - 0.4, b.yBot));
+  const cx = cp.map(c => c[0]), cy = cp.map(c => c[1]);
+  const core = [Math.min(...cx) - 10, Math.min(...cy) - 70, Math.max(...cx) - Math.min(...cx) + 20, Math.max(...cy) - Math.min(...cy) + 90];
+  return { svg, viewBox: vb, focus, core };
+}
