@@ -1,21 +1,12 @@
-// The Avenue — the land around the wall, from Avy's two hometowns, laid out
-// the way they sit in real life (north is up-right on screen, east is down-right).
+// The Avenue — the land around the wall: only the places Avy asked for, from his two hometowns,
+// laid out the way they sit in real life (north is up-right on screen, east is down-right).
 // Distances between far-apart places are shortened; directions are kept.
 //
-//   Prosper, TX (south-west of the wall): downtown on Broadway with the grain
-//     silos by the railroad at its west end; Preston Road and the Children's
-//     Health Stadium to the north-east; Frontier Park to the north; the Dallas
-//     North Tollway west of downtown; Windsong Ranch and its Lagoon in the far
-//     west, with a high school just south of it; US 380 along the south, with
-//     Gates of Prosper at Preston & 380. Dallas closes the map to the south,
-//     at the end of the tollway, across the Trinity River.
-//   Vernon Hills, IL (north of the wall): Century Park with Big Bear and Little
-//     Bear Lakes and Century Hill at its north end; Lakeview Parkway down its
-//     east side to the Vernon Hills Athletic Complex; to the west, a street
-//     running north from a park to a backyard park, where a left turn leads to
-//     a court and a right turn leads down a tree-lined road to two schools and
-//     a community center on Aspen Drive; a subdivision by the Metra line in the
-//     far west; Cuneo Mansion & Gardens and White Deer Run Golf Course east.
+//   Prosper, TX (south-west of the wall): Children's Health Stadium east of the Dallas North
+//     Tollway; Windsong Ranch and its crystal lagoon to the west; a private place south of it.
+//     The tollway runs south to Dallas, which closes the map across the Trinity.
+//   Vernon Hills, IL (north of the wall): Century Hill sled hill; the Vernon Hills Athletic
+//     Complex soccer fields to its south; private places to the west.
 //
 // Names of personal places are not in this file. They come from the private,
 // passcode-locked labels on Avy's own devices (k.priv), keyed by id.
@@ -84,7 +75,7 @@ export function landscape(k) {
     const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / step));
     for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; objs.push(tree(x, y, 0.95 + rand() * 0.3, i % 3 ? 'a' : 'b', env)); block(x - 0.35, y - 0.35, x + 0.35, y + 0.35); }
   };
-  const park = (x0, y0, x1, y1) => { ground += tile(x0, y0, x1, y1, 'g-parkland'); };
+  const park = (x0, y0, x1, y1) => { ground += tile(x0, y0, x1, y1, 'g-parkland'); block(x0, y0, x1, y1); };
   const playground = (x, y, castle = false) => {
     let g = '';
     if (castle) {
@@ -104,146 +95,156 @@ export function landscape(k) {
   ground += tile(X0 - 2, WY0 - 4, WX0 - 1, Y1 + 120, 'g-prairie');
   ground += tile(X0 - 2, Y1 - 15, X1 + 120, Y1 + 120, 'g-city');
 
-  /* ================= PROSPER ================= */
-  const PDx = WX0 - 16;                     // downtown Prosper centre (Broadway runs along y 0..2)
-  const RLX = WX0 - 22.5;                   // railroad, at the west end of Broadway
-  const DNT = WX0 - 27;                     // Dallas North Tollway, west of downtown
-  const PRE = WX0 - 9.5;                    // Preston Road, east of downtown
-  const US380 = Math.max(13, WY1 - 2);      // US 380 along the south
-  roadX(X0 - 2, WX0, 1, 2.0);              // Broadway, out to the Avenue's gate
-  roadX(X0 - 2, WX0 - 0.5, US380, 1.6);
-  roadY(Y0 - 2, Y1 + 40, PRE, 1.2);
-  ground += tile(DNT - 2.1, Y0 - 2, DNT + 2.1, Y1 + 40, 'g-walk') + tile(DNT - 1.9, Y0 - 2, DNT - 0.15, Y1 + 40, 'g-road') + tile(DNT + 0.15, Y0 - 2, DNT + 1.9, Y1 + 40, 'g-road') + tile(DNT - 0.15, Y0 - 2, DNT + 0.15, Y1 + 40, 'g-median');
-  for (let y = Y0 - 2; y < Y1 + 40; y += 1.15) for (const lx of [DNT - 1.05, DNT + 1.05]) ground += tile(lx - 0.03, y, lx + 0.03, y + 0.55, 'g-dash', 0.001);
-  block(DNT - 2.4, Y0 - 2, DNT + 2.4, Y1 + 40);
+  /* ================= PROSPER (south-west of the wall) ================= */
+  const DNT = WX0 - 27;                     // Dallas North Tollway: the road south to Dallas
+  const DY0 = -13;                          // the tollway starts north of the stadium and runs south
+  roadX(DNT + 2.4, WX0, 1, 2.0);            // the Avenue's own entry road, out to the tollway
+  ground += tile(DNT - 2.1, DY0, DNT + 2.1, Y1 + 40, 'g-walk') + tile(DNT - 1.9, DY0, DNT - 0.15, Y1 + 40, 'g-road') + tile(DNT + 0.15, DY0, DNT + 1.9, Y1 + 40, 'g-road') + tile(DNT - 0.15, DY0, DNT + 0.15, Y1 + 40, 'g-median');
+  for (let y = DY0; y < Y1 + 40; y += 1.15) for (const lx of [DNT - 1.05, DNT + 1.05]) ground += tile(lx - 0.03, y, lx + 0.03, y + 0.55, 'g-dash', 0.001);
+  block(DNT - 2.4, DY0, DNT + 2.4, Y1 + 40);
   {
-    const sx = DNT + 2.6, sy = -1.4;
-    let g = '';
+    const sx = DNT + 2.9, sy = -2.0; let g = '';
     for (const yy of [sy - 0.8, sy + 0.8]) { const a = P(sx, yy), b = P(sx, yy, 2.1); g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="pole"/>`; }
     g += poly([P(sx, sy + 1.1, 1.45), P(sx, sy - 1.1, 1.45), P(sx, sy - 1.1, 2.3), P(sx, sy + 1.1, 2.3)], 'hwy-sign');
     g += `<text class="hwy-text" transform="${planeX(sx, sy, 2.04)}">Dallas N Tollway</text><text class="hwy-text s" transform="${planeX(sx, sy, 1.68)}">South to Dallas</text>`;
-    objs.push({ depth: sx + sy, g });
-    place(DNT, -6, 0, 'Dallas North Tollway');
-    place(PRE, -15, 0, 'Preston Rd');
-    place(PDx, US380 + 1.2, 0, 'US 380');
+    objs.push({ depth: sx + sy, g }); block(sx - 0.3, sy - 1.2, sx + 0.3, sy + 1.2);
   }
-  ground += tile(RLX - 0.55, Y0 - 2, RLX + 0.55, Y1 + 40, 'g-ballast');
-  for (let y = Y0 - 2; y < Y1 + 40; y += 0.45) ground += tile(RLX - 0.45, y, RLX + 0.45, y + 0.16, 'g-tie', 0.002);
-  ground += tile(RLX - 0.3, Y0 - 2, RLX - 0.24, Y1 + 40, 'g-rail', 0.004) + tile(RLX + 0.24, Y0 - 2, RLX + 0.3, Y1 + 40, 'g-rail', 0.004);
-  block(RLX - 0.8, Y0 - 2, RLX + 0.8, Y1 + 40);
+
+  // Children's Health Stadium (Prosper ISD): 12,000 seats, a big aluminum home grandstand with a
+  // two-storey press box on the west, visitor stands on the east, turf field, giant video board.
   {
-    const bx = RLX + 1.4, by = -4.6;
+    const sx = WX0 - 13.5, sy = 3.0;
+    const fx0 = sx + 2.9, fx1 = fx0 + 3.0, fy0 = sy + 1.4, fy1 = fy0 + 6.6;
+    ground += tile(sx, sy, sx + 9, sy + 10, '#c8c4bb');                       // concrete plaza
+    ground += tile(fx0 - 0.35, fy0 - 0.35, fx1 + 0.35, fy1 + 0.35, '#3f7f3c', 0.002);
+    ground += tile(fx0, fy0, fx1, fy1, '#4f9a4a', 0.003);
+    for (let i = 1; i < 10; i++) { const y = fy0 + 0.6 + i * (fy1 - fy0 - 1.2) / 10; ground += tile(fx0, y - 0.015, fx1, y + 0.015, 'g-line', 0.004); }
+    ground += tile(fx0, fy0, fx1, fy0 + 0.6, '#1d3a6b', 0.004) + tile(fx0, fy1 - 0.6, fx1, fy1, '#1d3a6b', 0.004);
+    ground += tile(fx0, fy0, fx1, fy0 + 0.02, 'g-line', 0.005) + tile(fx0, fy1 - 0.02, fx1, fy1, 'g-line', 0.005) + tile(fx0, fy0, fx0 + 0.02, fy1, 'g-line', 0.005) + tile(fx1 - 0.02, fy0, fx1, fy1, 'g-line', 0.005);
+    ground += disc((fx0 + fx1) / 2, (fy0 + fy1) / 2, 0.42, '#1d3a6b', 0.005) + disc((fx0 + fx1) / 2, (fy0 + fy1) / 2, 0.3, '#ffffff', 0.006);
+    for (const yy of [fy0 + 0.3, fy1 - 0.3]) ground += `<text class="ez-text" transform="${planeY((fx0 + fx1) / 2 - 0.9, yy + 0.08, 0.006)}">PROSPER</text>`;
+    // home grandstand (west): three rising tiers of navy seats, press box on top
+    const hs0 = sx + 0.4, hs1 = fx0 - 0.25, hy0 = fy0 + 0.3, hy1 = fy1 - 0.3, al = { l: '#a7adb5', t: '#c3c8ce' };
     let g = '';
-    const cyl = (x, y, r, h) => { const b = P(x, y), t = P(x, y, h), rx = r * 39.6, ry = r * 19.8; return `<ellipse cx="${b[0]}" cy="${b[1]}" rx="${rx}" ry="${ry}" class="silo-r"/><rect x="${b[0] - rx}" y="${t[1]}" width="${rx}" height="${b[1] - t[1]}" class="silo-l"/><rect x="${b[0]}" y="${t[1]}" width="${rx}" height="${b[1] - t[1]}" class="silo-r"/><ellipse cx="${t[0]}" cy="${t[1]}" rx="${rx}" ry="${ry}" class="silo-t"/>`; };
-    for (const [dx, dy] of [[0, 0], [0.95, 0], [0, 0.95], [0.95, 0.95]]) g += cyl(bx + dx, by + dy, 0.45, 4.6);
-    g += box(bx + 1.6, by - 0.1, bx + 2.4, by + 1.4, 0, 5.8, { l: 'silo-l', r: 'silo-r', t: 'silo-t' }) + box(bx + 1.7, by + 0.2, bx + 2.3, by + 1.1, 5.8, 6.4, { l: 'silo-r', r: 'silo-dd', t: 'silo-t' });
-    objs.push({ depth: bx + by + 2, g });
-    block(bx - 0.7, by - 0.7, bx + 2.6, by + 1.7);
-    place(bx + 1, by + 1.6, 7, 'Prosper silos');
-  }
-  {
-    const bricks = ['#9c4a35', '#b5653f', '#8a5a44', '#a8593a', '#c27a4e', '#7e4a3a'], awn = ['#2e5f3a', '#1f3f6b', '#8b2a2a', '#d0a24a'];
-    let x = RLX + 4.4, i = 0;
-    while (x < PRE - 1.4) {
-      const w = 1.1 + (i % 3) * 0.25, h = 1.0 + (i % 4) * 0.22, c = bricks[i % bricks.length];
-      for (const side of [-1, 1]) {
-        const y0 = side < 0 ? -1.95 : 2.25, y1 = y0 + 1.7;
-        let g = box(x, y0, x + w - 0.05, y1, 0, h, { l: c, r: shade(c, -0.18), t: shade(c, 0.1) }) + box(x, y0, x + w - 0.05, y1, h, h + 0.12, { l: shade(c, -0.25), r: shade(c, -0.35), t: shade(c, -0.1) });
-        if (side < 0) {
-          g += poly([P(x + 0.1, y1 + 0.25, 0.62), P(x + w - 0.15, y1 + 0.25, 0.62), P(x + w - 0.15, y1, 0.78), P(x + 0.1, y1, 0.78)], awn[i % awn.length]);
-          const sp = [P(x + 0.15, y1, 0.08), P(x + w - 0.2, y1, 0.08), P(x + w - 0.2, y1, 0.58), P(x + 0.15, y1, 0.58)];
-          g += poly(sp, 'shopglass'); lit(sp);
-          if (xmas) g += string([x, y1, h + 0.12], [x + w - 0.05, y1, h + 0.12]);
-        }
-        objs.push({ depth: x + w + y1 - 0.5, g });
-      }
-      x += w; i++;
+    g += box(hs0, hy0, hs1, hy1, 0, 1.2, { ...al, r: '#1d3a6b' });
+    g += box(hs0 + 0.8, hy0, hs1, hy1, 0, 0.8, { ...al, r: '#22457d' });
+    g += box(hs0 + 1.6, hy0, hs1, hy1, 0, 0.4, { ...al, r: '#2a5291' });
+    for (let y = hy0 + 0.6; y < hy1 - 0.2; y += 0.6) for (const [xa, z] of [[hs0 + 0.8, 1.2], [hs0 + 1.6, 0.8], [hs1, 0.4]]) { const a = P(xa, y, z), b = P(xa, y, z - (z > 0.5 ? 0.4 : 0.4)); g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="aisle"/>`; }
+    const py0 = (hy0 + hy1) / 2 - 1.7, py1 = py0 + 3.4;
+    g += box(hs0, py0, hs0 + 0.9, py1, 1.2, 2.3, { l: '#d9dde2', r: '#2b3644', t: '#eef0f2' });
+    g += box(hs0 + 0.05, py0 + 0.05, hs0 + 0.95, py1 - 0.05, 2.3, 2.42, { l: '#1d3a6b', r: '#1d3a6b', t: '#2a5291' });
+    for (const z of [1.45, 1.95]) g += poly([P(hs0 + 0.9, py0 + 0.15, z), P(hs0 + 0.9, py1 - 0.15, z), P(hs0 + 0.9, py1 - 0.15, z + 0.28), P(hs0 + 0.9, py0 + 0.15, z + 0.28)], '#8fb3d9');
+    night(poly([P(hs0 + 0.9, py0 + 0.15, 1.45), P(hs0 + 0.9, py1 - 0.15, 1.45), P(hs0 + 0.9, py1 - 0.15, 2.23), P(hs0 + 0.9, py0 + 0.15, 2.23)], 'win-lit warm'));
+    objs.push({ depth: hs1 + hy1, g });
+    // visitor stands (east)
+    const vs0 = fx1 + 0.3, vs1 = vs0 + 1.5;
+    objs.push({ depth: vs1 + hy1, g: box(vs0 + 0.7, hy0 + 0.6, vs1, hy1 - 0.6, 0, 0.7, { l: '#a7adb5', r: '#8f969f', t: '#c3c8ce' }) + box(vs0, hy0 + 0.6, vs1, hy1 - 0.6, 0, 0.35, { l: '#a7adb5', r: '#8f969f', t: '#1d3a6b' }) });
+    // video board behind the north end zone, facing the field
+    { const bx0 = fx0 - 0.2, bx1 = fx1 + 0.2, by = fy0 - 0.8, z0 = 1.0, z1 = 2.4;
+      let b2 = '';
+      for (const x of [bx0 + 0.5, bx1 - 0.5]) { const a = P(x, by + 0.1), c = P(x, by + 0.1, z0); b2 += `<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" class="pole"/>`; }
+      b2 += box(bx0, by, bx1, by + 0.18, z0, z1, { l: '#15181d', r: '#0e1014', t: '#2a2e35' });
+      const scr = [P(bx0 + 0.1, by + 0.18, z0 + 0.1), P(bx1 - 0.1, by + 0.18, z0 + 0.1), P(bx1 - 0.1, by + 0.18, z1 - 0.1), P(bx0 + 0.1, by + 0.18, z1 - 0.1)];
+      b2 += poly(scr, '#2a5291') + `<text class="vb-text" transform="${planeY(bx0 + 0.55, by + 0.18, z1 - 0.62)}">EAGLES</text>`;
+      night(poly(scr, 'vb-glow'));
+      objs.push({ depth: bx1 + by, g: b2 }); }
+    for (const [lx, ly] of [[sx + 0.2, sy + 0.4], [sx + 8.8, sy + 0.4], [sx + 0.2, sy + 9.6], [sx + 8.8, sy + 9.6]]) {
+      const a = P(lx, ly), b = P(lx, ly, 3.3);
+      objs.push({ depth: lx + ly, g: `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="pole tall"/><rect x="${b[0] - 6}" y="${b[1] - 4}" width="12" height="5" class="lamp-head"/>` });
+      night(`<circle cx="${b[0]}" cy="${b[1]}" r="30" class="halo"/>`);
     }
-    block(RLX + 4.2, -2.1, PRE - 1.2, 4.1);
-    place(PDx, -2.2, 2.4, 'Downtown Prosper · Broadway');
+    night(poly([P(fx0, fy0, 0.01), P(fx1, fy0, 0.01), P(fx1, fy1, 0.01), P(fx0, fy1, 0.01)], 'field-glow'));
+    block(sx - 0.3, sy - 0.3, sx + 9.3, sy + 10.3);
+    place(sx + 4.5, sy + 10.4, 0.2, "Children's Health Stadium");
   }
-  {
-    const sx = PRE + 1.4, sy = -12.5, w = 6.2, d = 4.0;
-    ground += tile(sx, sy, sx + w, sy + d, 'g-park');
-    ground += tile(sx + 1.0, sy + 0.9, sx + w - 1.0, sy + d - 0.9, 'g-turf', 0.003);
-    for (let k2 = 1; k2 < 6; k2++) ground += tile(sx + 1.0 + k2 * (w - 2) / 6 - 0.02, sy + 0.9, sx + 1.0 + k2 * (w - 2) / 6 + 0.02, sy + d - 0.9, 'g-line', 0.004);
-    ground += tile(sx + 1.0, sy + 0.9, sx + 1.4, sy + d - 0.9, 'g-endzone', 0.004) + tile(sx + w - 1.4, sy + 0.9, sx + w - 1.0, sy + d - 0.9, 'g-endzone', 0.004);
-    let g = box(sx + 0.8, sy + 0.1, sx + w - 0.8, sy + 0.8, 0, 0.9, { l: 'stand-l', r: 'stand-r', t: 'stand-t' });
-    g += box(sx + 2.2, sy + 0.05, sx + w - 2.2, sy + 0.55, 0.9, 1.5, { l: 'press-l', r: 'press-r', t: 'press-t' });
-    objs.push({ depth: sx + w + sy + 0.8, g });
-    let g2 = box(sx + 0.8, sy + d - 0.8, sx + w - 0.8, sy + d - 0.1, 0, 0.6, { l: 'stand-l', r: 'stand-r', t: 'stand-t' });
-    for (const [lx, ly] of [[sx + 0.4, sy + 0.4], [sx + w - 0.4, sy + 0.4], [sx + 0.4, sy + d - 0.4], [sx + w - 0.4, sy + d - 0.4]]) {
-      const a = P(lx, ly), b = P(lx, ly, 2.6); g2 += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="pole"/><rect x="${b[0] - 5}" y="${b[1] - 3}" width="10" height="4" class="lamp-head"/>`;
-      night(`<circle cx="${b[0]}" cy="${b[1]}" r="26" class="halo"/>`);
-    }
-    objs.push({ depth: sx + w + sy + d, g: g2 });
-    night(poly([P(sx + 1, sy + 0.9, 0.01), P(sx + w - 1, sy + 0.9, 0.01), P(sx + w - 1, sy + d - 0.9, 0.01), P(sx + 1, sy + d - 0.9, 0.01)], 'field-glow'));
-    block(sx - 0.3, sy - 0.3, sx + w + 0.3, sy + d + 0.3);
-    place(sx + w / 2, sy - 0.2, 2.6, "Children's Health Stadium");
-  }
-  {
-    const fx = PDx - 5, fy = -16;
-    park(fx - 0.6, fy - 0.6, fx + 11.2, fy + 7.4);
-    pitch(fx, fy); pitch(fx + 5.4, fy);
-    ground += disc(fx + 3, fy + 5.2, 1.6, 'g-shore') + disc(fx + 3, fy + 5.2, 1.4, 'lake');
-    block(fx + 1.2, fy + 3.4, fx + 4.8, fy + 7);
-    place(fx + 5.2, fy + 3.3, 0.4, 'Frontier Park');
-  }
+
+  // Windsong Ranch: the five-acre crystal lagoon with white-sand beaches, beach volleyball and a
+  // pavilion, ringed by the neighborhood's stone-and-brick homes.
   {
     const wx = DNT - 13, wy = -7;
-    ground += disc(wx, wy, 3.2, 'g-sand') + disc(wx, wy, 2.4, 'lagoon') + disc(wx - 0.6, wy - 0.5, 1.0, 'lagoon-hi', 0.002);
-    for (const [ux, uy, c] of [[wx + 2.7, wy - 0.8, '#ff6b6b'], [wx + 2.2, wy + 1.9, '#ffd34d'], [wx - 1.9, wy + 2.3, '#4dd2ff']]) { const a = P(ux, uy), b = P(ux, uy, 0.6); objs.push({ depth: ux + uy, g: `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="pole"/><ellipse cx="${b[0]}" cy="${b[1]}" rx="7" ry="3" fill="${c}"/>` }); }
-    block(wx - 3.5, wy - 3.5, wx + 3.5, wy + 3.5);
-    for (let r = 0; r < 3; r++) { roadX(wx - 9, wx + 7, wy - 5.2 - r * 2.6, 0.6, false); homesRow(wx - 8.6, wy - 6.9 - r * 2.6, 8, ['ws-roof-a', 'ws-roof-b'], ['#efe6d3', '#e2d6bf', '#f3ede0']); }
-    roadX(wx - 9, wx + 7, wy + 4.6, 0.6, false); homesRow(wx - 8.6, wy + 5.3, 8, ['ws-roof-a', 'ws-roof-b'], ['#efe6d3', '#e2d6bf', '#f3ede0']);
-    const mx = wx + 6, my = wy + 3.6;
-    objs.push({ depth: mx + my, g: box(mx, my, mx + 1.6, my + 0.35, 0, 0.6, { l: 'stone-d', r: 'stone-dd', t: 'stone' }) + `<text class="sign-text" transform="${planeY(mx + 0.8, my + 0.35, 0.33)}">Windsong Ranch</text>` });
-    block(mx - 0.2, my - 0.2, mx + 1.8, my + 0.6);
-    place(wx, wy + 3.2, 0.3, 'Windsong Ranch · The Lagoon');
-  }
-  {
-    const hx = DNT - 17, hy = 4.6;
-    roadX(hx - 2, DNT - 2.2, hy - 1.0, 0.8, false);
-    ground += tile(hx, hy, hx + 6.6, hy + 1.6, 'g-park');
-    for (let x = hx + 0.3; x < hx + 6.4; x += 0.5) ground += tile(x, hy + 0.2, x + 0.05, hy + 1.4, 'g-stall', 0.001);
-    let g = building(hx + 0.2, hy + 1.9, 6.2, 2.6, 1.3, '#a8634a', { parapet: true, rows: 2 });
-    g += box(hx + 2.5, hy + 1.6, hx + 3.9, hy + 2.2, 0, 1.7, { l: '#c9c3b6', r: '#a9a396', t: '#d9d3c6' });
-    g += poly([P(hx + 2.7, hy + 1.6, 1.0), P(hx + 3.7, hy + 1.6, 1.0), P(hx + 3.7, hy + 1.6, 1.5), P(hx + 2.7, hy + 1.6, 1.5)], 'school-band');
-    g += flagpole(hx + 1.5, hy + 1.7);
-    if (xmas) g += string([hx + 0.2, hy + 4.5, 1.4], [hx + 6.4, hy + 4.5, 1.4], ['#fff3c4', '#ffd34d']);
-    objs.push({ depth: hx + 6.4 + hy + 4.5, g });
-    pitch(hx + 0.6, hy + 5.2, 5.2, 3.0, 'g-turf');
-    place(hx + 3.3, hy + 1.6, 2.4, '', 'rhs');
-  }
-  {
-    const gx0 = PRE + 1.2, gy0 = US380 + 1.6, gx1 = Math.min(WX0 - 1.2, gx0 + 9.5), gy1 = gy0 + 7;
-    ground += tile(gx0, gy0, gx1, gy1, 'g-park');
-    for (let x = gx0 + 0.6; x < gx1 - 0.4; x += 0.55) ground += tile(x, gy0 + 0.4, x + 0.05, gy0 + 3.2, 'g-stall', 0.001);
-    for (const [sx, w, c] of [[gx0 + 0.3, 3.0, '#e7dcc6'], [gx0 + 3.6, 2.6, '#ddd3bf'], [gx0 + 6.5, 2.8, '#e9e0cd']]) {
-      if (sx + w > gx1) break;
-      objs.push({ depth: sx + w + gy0 + 6.6, g: box(sx, gy0 + 3.8, sx + w, gy0 + 6.6, 0, 1.1, { l: c, r: shade(c, -0.15), t: shade(c, -0.05) }) });
+    ground += disc(wx, wy, 3.2, '#f3ead6') + disc(wx + 1.5, wy + 0.7, 2.4, '#f3ead6');
+    ground += disc(wx, wy, 2.4, 'lagoon', 0.001) + disc(wx + 1.5, wy + 0.7, 1.7, 'lagoon', 0.001);
+    ground += disc(wx - 0.5, wy - 0.4, 1.2, 'lagoon-hi', 0.002) + disc(wx + 1.8, wy + 1.0, 0.7, 'lagoon-hi', 0.002);
+    // beach volleyball courts on the sand (south-west side)
+    for (const [cx, cy] of [[wx - 2.7, wy + 1.2], [wx - 2.0, wy + 2.3]]) {
+      ground += tile(cx, cy, cx + 0.9, cy + 0.5, '#e8d9b5', 0.003);
+      const a = P(cx + 0.45, cy, 0), b = P(cx + 0.45, cy + 0.5, 0), a2 = P(cx + 0.45, cy, 0.28), b2 = P(cx + 0.45, cy + 0.5, 0.28);
+      objs.push({ depth: cx + cy + 0.6, g: `<line x1="${a[0]}" y1="${a[1]}" x2="${a2[0]}" y2="${a2[1]}" class="pole"/><line x1="${b[0]}" y1="${b[1]}" x2="${b2[0]}" y2="${b2[1]}" class="pole"/><line x1="${a2[0]}" y1="${a2[1]}" x2="${b2[0]}" y2="${b2[1]}" class="net"/>` });
     }
-    for (let j = 0; j < 12; j++) { const cx = gx0 + 0.8 + rand() * (gx1 - gx0 - 1.6), cy = gy0 + 0.6 + rand() * 2.4; objs.push({ depth: cx + cy, g: box(cx, cy, cx + 0.42, cy + 0.22, 0, 0.16, { l: ['#c9452f', '#e6e6e6', '#2e4a6b', '#1d1d1d'][j % 4], r: '#555', t: '#999' }) }); }
-    block(gx0 - 0.3, gy0 - 0.3, gx1 + 0.3, gy1 + 0.3);
-    place((gx0 + gx1) / 2, gy0 - 0.2, 1.2, 'Gates of Prosper');
+    // umbrellas and loungers on the beach
+    for (const [ux, uy, c] of [[wx + 2.9, wy - 1.3, '#ff6b6b'], [wx + 3.4, wy + 0.1, '#ffffff'], [wx + 2.6, wy + 2.6, '#ffd34d'], [wx - 0.8, wy + 2.9, '#4dd2ff'], [wx - 2.6, wy - 1.2, '#ffffff'], [wx + 0.6, wy - 3.0, '#ff6b6b']]) {
+      const a = P(ux, uy), b = P(ux, uy, 0.6);
+      objs.push({ depth: ux + uy, g: `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="pole"/><ellipse cx="${b[0]}" cy="${b[1]}" rx="7" ry="3" fill="${c}"/>` });
+    }
+    // the lagoon pavilion: open-sided, standing-seam roof on stone piers
+    { const px = wx + 3.4, py = wy - 3.4; let g = '';
+      for (const [dx, dy] of [[0, 0], [1.6, 0], [0, 1.0], [1.6, 1.0]]) g += box(px + dx - 0.08, py + dy - 0.08, px + dx + 0.08, py + dy + 0.08, 0, 0.6, { l: 'stone-d', r: 'stone-dd', t: 'stone' });
+      g += poly([P(px - 0.2, py - 0.2, 0.6), P(px + 1.8, py - 0.2, 0.6), P(px + 1.8, py + 0.5, 0.95), P(px - 0.2, py + 0.5, 0.95)], '#5b6a72') + poly([P(px + 1.8, py - 0.2, 0.6), P(px + 1.8, py + 1.2, 0.6), P(px + 1.8, py + 0.5, 0.95)], '#4a565c') + poly([P(px - 0.2, py + 0.5, 0.95), P(px + 1.8, py + 0.5, 0.95), P(px + 1.8, py + 1.2, 0.6), P(px - 0.2, py + 1.2, 0.6)], '#6e7f88');
+      if (xmas) g += string([px - 0.2, py + 1.2, 0.6], [px + 1.8, py + 1.2, 0.6]);
+      objs.push({ depth: px + 1.8 + py + 1.2, g }); block(px - 0.4, py - 0.4, px + 2, py + 1.4); }
+    block(wx - 3.5, wy - 3.5, wx + 4.2, wy + 3.4);
+    const stone = ['#e9dcc4', '#d8c3a2', '#efe6d3', '#cbb592'];
+    for (let r = 0; r < 3; r++) { roadX(wx - 9, wx + 7, wy - 5.2 - r * 2.6, 0.6, false); homesRow(wx - 8.6, wy - 6.9 - r * 2.6, 8, ['ws-roof-a', 'ws-roof-b'], stone); }
+    roadX(wx - 9, wx + 7, wy + 4.6, 0.6, false);
+    homesRow(wx - 8.6, wy + 5.3, 8, ['ws-roof-a', 'ws-roof-b'], stone);
+    // stone entry monument with the ranch name
+    const mx = wx + 7.6, my = wy + 4.0;
+    objs.push({ depth: mx + my, g: box(mx, my, mx + 0.35, my + 0.35, 0, 0.9, { l: 'stone-d', r: 'stone-dd', t: 'stone' }) + box(mx + 0.35, my, mx + 1.9, my + 0.3, 0, 0.6, { l: 'stone-d', r: 'stone-dd', t: 'stone' }) + `<text class="sign-text" transform="${planeY(mx + 1.1, my + 0.3, 0.36)}">Windsong Ranch</text>` });
+    block(mx - 0.2, my - 0.2, mx + 2.1, my + 0.6);
+    place(wx, wy + 3.4, 0.3, 'Windsong Ranch · The Lagoon');
   }
+
+  // Private place (label from k.priv): two-storey neoclassical campus, with
+  // a columned portico, the arena and auditorium wing, and football, baseball, softball and tennis.
   {
-    const rx0 = RLX + 2, rx1 = PRE - 2, ry0 = 5.5, ry1 = US380 - 1.4;
+    const hx = DNT - 13, hy = 5.4;
+    roadX(hx - 7, DNT - 2.4, hy - 1.2, 0.9, false);
+    const lime = '#e6dcc8', limeD = shade('#e6dcc8', -0.16), roof = '#bfc3c7';
     let g = '';
-    const post = (x, y) => { const a = P(x, y), b = P(x, y, 0.36); return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="fence"/>`; };
-    const rail = (x0, y0, x1, y1) => { const a = P(x0, y0, 0.3), b = P(x1, y1, 0.3), c = P(x0, y0, 0.16), d = P(x1, y1, 0.16); return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="fence"/><line x1="${c[0]}" y1="${c[1]}" x2="${d[0]}" y2="${d[1]}" class="fence"/>`; };
-    for (let x = rx0; x <= rx1; x += 1) g += post(x, ry0) + post(x, ry1);
-    for (let y = ry0; y <= ry1; y += 1) g += post(rx0, y) + post(rx1, y);
-    g += rail(rx0, ry0, rx1, ry0) + rail(rx0, ry1, rx1, ry1) + rail(rx0, ry0, rx0, ry1) + rail(rx1, ry0, rx1, ry1);
-    objs.push({ depth: rx0 + ry0, g });
-    const bx = rx0 + 1.2, by = ry0 + 1.0, ym = by + 0.8;
-    let bg = box(bx, by, bx + 2.2, by + 1.6, 0, 1.0, { l: 'barn-l', r: 'barn-r', t: 'barn-r' });
-    bg += poly([P(bx - 0.1, by - 0.1, 1.0), P(bx + 2.3, by - 0.1, 1.0), P(bx + 2.3, ym, 1.65), P(bx - 0.1, ym, 1.65)], 'barn-roof-b') + poly([P(bx + 2.2, by, 1.0), P(bx + 2.2, by + 1.6, 1.0), P(bx + 2.2, ym, 1.65)], 'barn-r') + poly([P(bx - 0.1, ym, 1.65), P(bx + 2.3, ym, 1.65), P(bx + 2.3, by + 1.7, 1.0), P(bx - 0.1, by + 1.7, 1.0)], 'barn-roof') + poly([P(bx + 0.7, by + 1.6, 0), P(bx + 1.5, by + 1.6, 0), P(bx + 1.5, by + 1.6, 0.75), P(bx + 0.7, by + 1.6, 0.75)], 'barn-door');
-    if (xmas) bg += `<circle cx="${P(bx + 1.1, by + 1.61, 0.9)[0]}" cy="${P(bx + 1.1, by + 1.61, 0.9)[1]}" r="4" class="wreath big"/>`;
-    objs.push({ depth: bx + by + 2, g: bg });
-    for (let h = 0; h < 6; h++) { const x = rx0 + 4.5 + rand() * (rx1 - rx0 - 5.5), y = ry0 + 0.8 + rand() * (ry1 - ry0 - 1.6); const p = P(x, y, 0.22); objs.push({ depth: x + y, g: `<ellipse cx="${p[0] + 3}" cy="${p[1] + 7}" rx="9" ry="3.5" class="shadow"/><circle cx="${p[0]}" cy="${p[1]}" r="6.5" class="hay"/><circle cx="${p[0] + 1.5}" cy="${p[1]}" r="3.6" class="hay-end"/>` }); }
-    for (let c = 0; c < 5; c++) { const x = rx0 + 4 + rand() * (rx1 - rx0 - 5), y = ry0 + 0.8 + rand() * (ry1 - ry0 - 1.6); const p = P(x, y, 0.15), col = c % 2 ? 'cow-w' : 'cow-b'; objs.push({ depth: x + y, g: `<ellipse cx="${p[0]}" cy="${p[1]}" rx="4.5" ry="2.6" class="${col}"/><circle cx="${p[0] + 4.6}" cy="${p[1] - 1}" r="1.7" class="${col}"/>` }); }
-    block(rx0 - 0.3, ry0 - 0.3, rx1 + 0.3, ry1 + 0.3);
+    // arena + auditorium wing behind (west)
+    g += box(hx - 3.6, hy + 2.6, hx, hy + 7.6, 0, 2.0, { l: '#d9cfbb', r: shade('#d9cfbb', -0.16), t: roof });
+    g += poly([P(hx - 3.6, hy + 7.6, 1.6), P(hx, hy + 7.6, 1.6), P(hx, hy + 7.6, 1.8), P(hx - 3.6, hy + 7.6, 1.8)], '#4b2a7b');
+    // main academic building, long along the drive's side
+    const bx0 = hx, bx1 = hx + 3.4, by0 = hy, by1 = hy + 10;
+    g += box(bx0, by0, bx1, by1, 0, 1.5, { l: lime, r: limeD, t: roof });
+    g += box(bx0 - 0.05, by0 - 0.05, bx1 + 0.05, by1 + 0.05, 1.5, 1.62, { l: '#cfc4ae', r: '#b5ab96', t: '#d8cdb8' });
+    for (const z of [0.25, 0.95]) for (let y = by0 + 0.3; y < by1 - 0.3; y += 0.5) {
+      if (Math.abs(y + 0.15 - (by0 + by1) / 2) < 1.7) continue;
+      const wp = [P(bx1, y, z), P(bx1, y + 0.3, z), P(bx1, y + 0.3, z + 0.38), P(bx1, y, z + 0.38)]; g += poly(wp, 'shopglass'); if (rand() > 0.35) lit(wp);
+    }
+    for (const z of [0.25, 0.95]) for (let x = bx0 + 0.3; x < bx1 - 0.3; x += 0.5) { const wp = [P(x, by1, z), P(x + 0.3, by1, z), P(x + 0.3, by1, z + 0.38), P(x, by1, z + 0.38)]; g += poly(wp, 'shopglass'); if (rand() > 0.35) lit(wp); }
+    g += poly([P(bx1, by0 + 0.2, 1.3), P(bx1, by1 - 0.2, 1.3), P(bx1, by1 - 0.2, 1.42), P(bx1, by0 + 0.2, 1.42)], '#4b2a7b');
+    // portico: six columns, entablature and pediment, facing east
+    const ym = (by0 + by1) / 2, px = bx1 + 0.7;
+    g += box(bx1, ym - 1.6, px, ym + 1.6, 0, 0.12, { l: '#d6ccb8', r: '#c2b8a4', t: '#e2d8c4' });
+    for (let i = 0; i < 6; i++) { const y = ym - 1.35 + i * 0.54; g += box(px - 0.2, y - 0.08, px - 0.04, y + 0.08, 0.12, 1.5, { l: '#f2ece0', r: '#d8d0c0', t: '#f2ece0' }); }
+    g += box(bx1, ym - 1.6, px, ym + 1.6, 1.5, 1.75, { l: '#ece4d4', r: '#d6ccb8', t: '#ece4d4' });
+    g += poly([P(px, ym - 1.6, 1.75), P(px, ym + 1.6, 1.75), P(px, ym, 2.45)], '#efe8da') + poly([P(px, ym - 1.6, 1.75), P(px, ym, 2.45), P(bx1, ym, 2.45), P(bx1, ym - 1.6, 1.75)], '#cfc6b4');
+    g += poly([P(px, ym - 1.6, 1.75), P(px, ym + 1.6, 1.75), P(bx1, ym + 1.6, 1.75)], '#cfc6b4');
+    g += flagpole(px + 0.9, ym - 2.2);
+    if (xmas) g += string([px, ym - 1.6, 1.75], [px, ym + 1.6, 1.75], ['#fff3c4', '#ffd34d']);
+    objs.push({ depth: px + by1, g });
+    block(hx - 3.8, hy - 0.3, px + 1.2, by1 + 0.3);
+    // parking out front, between the portico and the tollway
+    ground += tile(px + 1.4, hy + 0.4, DNT - 2.8, by1 - 0.4, '#8e9196');
+    for (let y = hy + 0.7; y < by1 - 0.6; y += 0.5) ground += tile(px + 1.6, y, DNT - 3.0, y + 0.04, 'g-stall', 0.001);
+    block(px + 1.3, hy + 0.3, DNT - 2.7, by1 - 0.3);
+    // football field with track, to the south
+    { const tx0 = hx - 1.5, ty0 = by1 + 1.2, tx1 = tx0 + 4.6, ty1 = ty0 + 7.4;
+      ground += tile(tx0, ty0 + 0.8, tx1, ty1 - 0.8, '#8b3a3a', 0.001) + disc((tx0 + tx1) / 2, ty0 + 2.3, 2.3, '#8b3a3a', 0.001) + disc((tx0 + tx1) / 2, ty1 - 2.3, 2.3, '#8b3a3a', 0.001);
+      ground += tile(tx0 + 0.6, ty0 + 1.6, tx1 - 0.6, ty1 - 1.6, '#4f9a4a', 0.003);
+      ground += tile(tx0 + 0.6, ty0 + 1.6, tx1 - 0.6, ty0 + 2.1, '#4b2a7b', 0.004) + tile(tx0 + 0.6, ty1 - 2.1, tx1 - 0.6, ty1 - 1.6, '#4b2a7b', 0.004);
+      for (let i = 1; i < 10; i++) { const y = ty0 + 2.1 + i * (ty1 - ty0 - 4.2) / 10; ground += tile(tx0 + 0.6, y - 0.015, tx1 - 0.6, y + 0.015, 'g-line', 0.004); }
+      objs.push({ depth: tx1 + 1.4 + ty1 - 1.5, g: box(tx1 + 0.3, ty0 + 2, tx1 + 1.4, ty1 - 2, 0, 0.6, { l: '#a7adb5', r: '#8f969f', t: '#4b2a7b' }) + box(tx1 + 1.0, ty0 + 3.0, tx1 + 1.5, ty1 - 3.0, 0.6, 1.3, { l: '#d9dde2', r: '#2b3644', t: '#4b2a7b' }) });
+      block(tx0 - 0.2, ty0 - 0.2, tx1 + 1.7, ty1 + 0.2); }
+    // baseball and softball diamonds, tennis courts (west side)
+    for (const [dx, dy, r] of [[hx - 7.6, by1 + 1.4, 2.4], [hx - 7.0, by1 + 5.6, 1.9]]) {
+      ground += disc(dx + r * 0.7, dy + r * 0.7, r, '#5aa152', 0.001) + tile(dx, dy, dx + r * 0.55, dy + r * 0.55, '#c99a63', 0.002) + tile(dx + 0.12, dy + 0.12, dx + r * 0.55 - 0.12, dy + r * 0.55 - 0.12, '#5aa152', 0.003);
+      block(dx - 0.2, dy - 0.2, dx + r * 1.7, dy + r * 1.7);
+    }
+    for (let i = 0; i < 4; i++) { const cx = hx - 7.4 + (i % 2) * 1.1, cy = hy + 1.0 + (i / 2 | 0) * 1.7; ground += tile(cx, cy, cx + 0.9, cy + 1.5, '#3f6f9e', 0.002) + tile(cx + 0.1, cy + 0.74, cx + 0.8, cy + 0.76, 'g-line', 0.003); }
+    block(hx - 7.6, hy + 0.8, hx - 5.2, hy + 4.4);
+    place(hx + 1.7, hy - 0.4, 2.6, '', 'rhs');
   }
 
   /* ================= DALLAS: the south edge of the map ================= */
@@ -304,39 +305,61 @@ export function landscape(k) {
 
   /* ================= VERNON HILLS (north of the wall) ================= */
   const CPx = (WX0 + WX1) / 2 + 6, CPy = WY0 - 16;
-  roadY(CPy - 10, WY0 - 1.5, CPx + 6, 1.0);
-  place(CPx + 6, CPy - 9, 0, 'Lakeview Pkwy');
+
+  // Century Hill: the lit sledding hill at the north end of Century Park.
   {
-    park(CPx - 5, CPy - 8, CPx + 5, CPy + 5);
-    ground += disc(CPx, CPy, 3.3, 'g-shore') + disc(CPx, CPy, 3.0, 'lake') + disc(CPx + 2.6, CPy + 3.0, 1.6, 'g-shore') + disc(CPx + 2.6, CPy + 3.0, 1.4, 'lake');
-    ground += disc(CPx, CPy, 4.0, 'g-trail', 0, 40);
-    block(CPx - 3.6, CPy - 3.6, CPx + 3.6, CPy + 3.6); block(CPx + 1, CPy + 1.4, CPx + 4.2, CPy + 4.6);
-    const gzx = CPx - 3.4, gzy = CPy + 2.2;
-    let gz = box(gzx - 0.45, gzy - 0.45, gzx + 0.45, gzy + 0.45, 0, 0.1, { l: 'gz-l', r: 'gz-r', t: 'gz-t' });
-    for (const [a, b] of [[-0.38, -0.38], [0.38, -0.38], [0.38, 0.38], [-0.38, 0.38]]) { const p = P(gzx + a, gzy + b, 0.1), q = P(gzx + a, gzy + b, 0.7); gz += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" class="gz-post"/>`; }
-    gz += poly([P(gzx - 0.55, gzy + 0.55, 0.7), P(gzx + 0.55, gzy + 0.55, 0.7), P(gzx, gzy, 1.25)], 'gz-roof') + poly([P(gzx + 0.55, gzy - 0.55, 0.7), P(gzx + 0.55, gzy + 0.55, 0.7), P(gzx, gzy, 1.25)], 'gz-roof-d');
-    if (xmas) gz += string([gzx - 0.55, gzy + 0.55, 0.7], [gzx + 0.55, gzy + 0.55, 0.7]) + string([gzx + 0.55, gzy + 0.55, 0.7], [gzx + 0.55, gzy - 0.55, 0.7]);
-    objs.push({ depth: gzx + gzy, g: gz }); block(gzx - 0.7, gzy - 0.7, gzx + 0.7, gzy + 0.7);
-    place(CPx, CPy + 3.4, 0.2, 'Century Park · Big Bear Lake');
-    place(CPx + 2.6, CPy + 4.6, 0.2, 'Little Bear Lake');
     const hx = CPx + 1, hy = CPy - 6;
-    let hg = '';
-    for (let i = 0; i < 6; i++) hg += disc(hx, hy, 2.2 - i * 0.34, i % 2 ? 'hill-a' : 'hill-b', i * 0.16, 24);
-    if (env.snow || env.season === 'winter') { const t = P(hx, hy, 0.95); hg += `<path d="M${t[0] - 2},${t[1] + 2} l16,10" class="sled-track"/><circle cx="${t[0] + 10}" cy="${t[1] + 8}" r="2" fill="#d33b3b"/><circle cx="${t[0] - 6}" cy="${t[1] + 1}" r="1.8" fill="#2e8fe0"/>`; }
-    objs.push({ depth: hx + hy, g: hg }); block(hx - 2.4, hy - 2.4, hx + 2.4, hy + 2.4);
-    place(hx, hy - 2.4, 1.2, 'Century Hill');
+    park(hx - 3.6, hy - 3.4, hx + 3.6, hy + 3.4);
+    const R = 3.0, H = 1.5, c0 = P(hx, hy), rx = R * 39.6, ry = R * 19.8, top = P(hx, hy, H);
+    const ell = (cls) => `<ellipse cx="${c0[0]}" cy="${c0[1]}" rx="${rx}" ry="${ry}" class="${cls}"/>`;
+    const dome = `M${c0[0] - rx},${c0[1]} C${c0[0] - rx * 0.62},${top[1] - 6} ${c0[0] - rx * 0.3},${top[1]} ${top[0]},${top[1]} C${c0[0] + rx * 0.3},${top[1]} ${c0[0] + rx * 0.62},${top[1] - 6} ${c0[0] + rx},${c0[1]} A${rx},${ry} 0 0 1 ${c0[0] - rx},${c0[1]} Z`;
+    const shade2 = `M${top[0]},${top[1]} C${c0[0] + rx * 0.3},${top[1]} ${c0[0] + rx * 0.62},${top[1] - 6} ${c0[0] + rx},${c0[1]} A${rx},${ry} 0 0 1 ${top[0] + rx * 0.1},${c0[1] + ry} C${top[0] + rx * 0.25},${c0[1]} ${top[0] + rx * 0.1},${top[1] + 20} ${top[0]},${top[1]} Z`;
+    let hg = ell('hill-foot') + `<path d="${dome}" class="hill-a"/><path d="${shade2}" class="hill-shade"/>`;
+    const t = top;
+    objs.push({ depth: hx + hy, g: hg });
+    for (const [lx, ly] of [[hx - 2.9, hy + 2.4], [hx + 2.9, hy + 2.4], [hx + 2.9, hy - 2.4]]) {
+      const a = P(lx, ly), b = P(lx, ly, 1.8);
+      objs.push({ depth: lx + ly, g: `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="pole"/><rect x="${b[0] - 4}" y="${b[1] - 2.5}" width="8" height="3.5" class="lamp-head"/>` });
+      night(`<circle cx="${b[0]}" cy="${b[1]}" r="20" class="halo"/>`);
+    }
+    { const sx = hx + 2.2, sy = hy + 3.0, a = P(sx, sy), b = P(sx, sy, 0.6);
+      objs.push({ depth: sx + sy, g: `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="pole"/>` + poly([P(sx, sy - 0.4, 0.45), P(sx, sy + 0.4, 0.45), P(sx, sy + 0.4, 0.8), P(sx, sy - 0.4, 0.8)], '#2e5f3a') + `<text class="park-text" transform="${planeX(sx + 0.01, sy + 0.32, 0.58)}">SLED HILL</text>` }); }
+    block(hx - 3.6, hy - 3.4, hx + 3.6, hy + 3.4);
+    place(hx, hy - 3.2, 1.4, 'Century Hill');
   }
+
+  // Vernon Hills Athletic Complex: 41 acres of numbered soccer fields with trail loops around them,
+  // two artificial-turf fields in the south-east corner, a parking lot and a field house.
   {
-    const ax = CPx + 7.2, ay = CPy + 6;
-    park(ax - 0.4, ay - 0.4, ax + 11, ay + 8.2);
-    pitch(ax, ay, 4.6, 3.0, 'g-turf'); pitch(ax + 5.4, ay, 4.6, 3.0, 'g-turf');
-    ground += tile(ax, ay + 3.6, ax + 4.6, ay + 7.6, 'g-pitch') + tile(ax + 0.2, ay + 3.8, ax + 2.2, ay + 5.8, 'g-infield', 0.002);
-    let g = building(ax + 5.6, ay + 4.2, 4.4, 3.0, 1.4, '#b9b3a6', { parapet: true });
-    g += poly([P(ax + 6.2, ay + 7.2, 1.0), P(ax + 9.4, ay + 7.2, 1.0), P(ax + 9.4, ay + 7.2, 1.25), P(ax + 6.2, ay + 7.2, 1.25)], 'school-band');
-    objs.push({ depth: ax + 10 + ay + 7.2, g });
-    for (const [lx, ly] of [[ax - 0.2, ay - 0.2], [ax + 10.2, ay - 0.2], [ax + 4.9, ay + 3.3]]) { const a = P(lx, ly), b = P(lx, ly, 2.2); objs.push({ depth: lx + ly, g: `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="pole"/><rect x="${b[0] - 4}" y="${b[1] - 2.5}" width="8" height="3.5" class="lamp-head"/>` }); night(`<circle cx="${b[0]}" cy="${b[1]}" r="22" class="halo"/>`); }
-    place(ax + 5.2, ay + 8.3, 0.2, 'Vernon Hills Athletic Complex');
+    const ax = CPx + 4.5, ay = CPy + 1.2, cols = 4, rows = 3, fw = 3.0, fh = 1.9, gx = 0.55, gy = 0.6;
+    const W2 = cols * (fw + gx) + gx, H2 = rows * (fh + gy) + gy;
+    ground += tile(ax, ay, ax + W2, ay + H2, '#9cbf7c');
+    ground += tile(ax + 0.12, ay + 0.12, ax + W2 - 0.12, ay + 0.3, '#d8cdb3', 0.001) + tile(ax + 0.12, ay + H2 - 0.3, ax + W2 - 0.12, ay + H2 - 0.12, '#d8cdb3', 0.001) + tile(ax + 0.12, ay + 0.12, ax + 0.3, ay + H2 - 0.12, '#d8cdb3', 0.001) + tile(ax + W2 - 0.3, ay + 0.12, ax + W2 - 0.12, ay + H2 - 0.12, '#d8cdb3', 0.001);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const turf = c === cols - 1 && r > 0, x = ax + gx + c * (fw + gx), y = ay + gy + r * (fh + gy);
+      ground += tile(x, y, x + fw, y + fh, turf ? '#3f8f45' : '#6faa5a', 0.002);
+      const L = (x0, y0, x1, y1) => tile(x0, y0, x1, y1, 'g-line', 0.003);
+      ground += L(x + 0.08, y + 0.08, x + fw - 0.08, y + 0.11) + L(x + 0.08, y + fh - 0.11, x + fw - 0.08, y + fh - 0.08) + L(x + 0.08, y + 0.08, x + 0.11, y + fh - 0.08) + L(x + fw - 0.11, y + 0.08, x + fw - 0.08, y + fh - 0.08) + L(x + fw / 2 - 0.015, y + 0.08, x + fw / 2 + 0.015, y + fh - 0.08);
+      ground += tile(x + 0.08, y + fh / 2 - 0.4, x + 0.5, y + fh / 2 + 0.4, 'g-line', 0.003) + tile(x + 0.11, y + fh / 2 - 0.37, x + 0.47, y + fh / 2 + 0.37, turf ? '#3f8f45' : '#6faa5a', 0.004);
+      ground += tile(x + fw - 0.5, y + fh / 2 - 0.4, x + fw - 0.08, y + fh / 2 + 0.4, 'g-line', 0.003) + tile(x + fw - 0.47, y + fh / 2 - 0.37, x + fw - 0.11, y + fh / 2 + 0.37, turf ? '#3f8f45' : '#6faa5a', 0.004);
+      for (const gxp of [x + 0.04, x + fw - 0.04]) { const a = P(gxp, y + fh / 2 - 0.22, 0.2), b = P(gxp, y + fh / 2 + 0.22, 0.2), a0 = P(gxp, y + fh / 2 - 0.22), b0 = P(gxp, y + fh / 2 + 0.22);
+        objs.push({ depth: gxp + y + fh / 2, g: `<polyline points="${a0[0]},${a0[1]} ${a[0]},${a[1]} ${b[0]},${b[1]} ${b0[0]},${b0[1]}" class="goal"/>` }); }
+    }
+    // field house and parking at the entrance (west side)
+    const px0 = ax - 3.4, px1 = ax - 0.4;
+    ground += tile(px0, ay + 2.2, px1, ay + H2, '#8e9196');
+    for (let y = ay + 2.5; y < ay + H2 - 0.2; y += 0.5) ground += tile(px0 + 0.2, y, px1 - 0.2, y + 0.04, 'g-stall', 0.001);
+    objs.push({ depth: px1 + ay + 1.8, g: box(px0 + 0.3, ay + 0.2, px1 - 0.3, ay + 1.8, 0, 0.7, { l: '#c9b79a', r: '#a8977c', t: '#2e5f3a' }) });
+    for (const [lx, ly] of [[ax + 0.25, ay + 0.25], [ax + W2 - 0.25, ay + 0.25], [ax + 0.25, ay + H2 - 0.25], [ax + W2 - 0.25, ay + H2 - 0.25]]) {
+      const a = P(lx, ly), b = P(lx, ly, 2.2);
+      objs.push({ depth: lx + ly, g: `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="pole"/><rect x="${b[0] - 4}" y="${b[1] - 2.5}" width="8" height="3.5" class="lamp-head"/>` });
+    }
+    block(px0 - 0.2, ay - 0.2, ax + W2 + 0.2, ay + H2 + 0.2);
+    place(ax + W2 / 2, ay + H2 + 0.3, 0.2, 'Vernon Hills Athletic Complex');
   }
+
+  // Private places (labels from k.priv): a street between two parks, a court off it, and a
+  // tree-lined road to three public buildings.
   {
     const sdx = CPx - 15, sdN = CPy - 3, sdS = CPy + 7;
     const asx = CPx - 9;
@@ -351,77 +374,62 @@ export function landscape(k) {
     place(sdx, sdN - 2.7, 0.2, '', 'abp');
     roadX(sdx - 6, sdx, sdN - 0.1, 0.7, false);
     ground += disc(sdx - 6.2, sdN - 0.1, 0.9, 'g-road', 0, 20);
-    homesRow(sdx - 5.6, sdN - 1.7, 3); homesRow(sdx - 5.6, sdN + 0.6, 3);
-    homesRow(sdx - 7.8, sdN - 0.6, 1);
+    homesRow(sdx - 5.6, sdN - 1.7, 3); homesRow(sdx - 5.6, sdN + 0.6, 3); homesRow(sdx - 7.8, sdN - 0.6, 1);
     place(sdx - 4, sdN - 0.1, 0.1, '', 'ap');
     roadX(sdx, asx, sdN - 0.1, 0.8, false);
     roadY(CPy - 14, sdN + 0.3, asx, 0.9, false);
-    treeLine(sdx + 0.8, sdN - 0.85, asx - 0.8, sdN - 0.85); treeLine(sdx + 0.8, sdN + 0.65, asx - 0.8, sdN + 0.65);
-    treeLine(asx - 0.85, sdN - 1.2, asx - 0.85, CPy - 13.6); treeLine(asx + 0.85, sdN - 1.2, asx + 0.85, CPy - 13.6);
-    place(asx, CPy - 14, 0.1, 'Aspen Dr');
-    let g = building(asx - 6.4, CPy - 8.2, 4.6, 2.4, 1.0, '#b06a4f', { parapet: true });
-    g += flagpole(asx - 1.5, CPy - 5.6);
-    objs.push({ depth: asx - 1.8 + CPy - 5.8, g });
-    pitch(asx - 6.4, CPy - 5.2, 3.6, 2.0);
-    place(asx - 4.1, CPy - 8.2, 1.8, '', 'ae');
-    g = building(asx - 6.6, CPy - 13.4, 5.0, 2.8, 1.3, '#9d5b45', { parapet: true, rows: 2 });
+    treeLine(sdx + 0.8, sdN - 0.85, asx - 0.8, sdN - 0.85);
+    treeLine(sdx + 0.8, sdN + 0.65, asx - 0.8, sdN + 0.65);
+    treeLine(asx - 0.85, sdN - 1.2, asx - 0.85, CPy - 13.6);
+    treeLine(asx + 0.85, sdN - 1.2, asx + 0.85, CPy - 13.6);
+    const brick = '#a8664a', tan = '#c9a27a';
+    // low one-storey brick building with a playground and a grass field
+    let g = box(asx - 6.4, CPy - 8.2, asx - 1.6, CPy - 6.6, 0, 0.75, { l: tan, r: shade(tan, -0.18), t: '#9aa0a6' });
+    g += box(asx - 6.4, CPy - 6.6, asx - 5.0, CPy - 5.8, 0, 0.75, { l: tan, r: shade(tan, -0.18), t: '#9aa0a6' });
+    g += box(asx - 3.4, CPy - 8.0, asx - 2.2, CPy - 6.8, 0.75, 1.15, { l: tan, r: shade(tan, -0.18), t: '#9aa0a6' });
+    for (let x = asx - 6.1; x < asx - 1.9; x += 0.5) { const wp = [P(x, CPy - 6.6, 0.25), P(x + 0.3, CPy - 6.6, 0.25), P(x + 0.3, CPy - 6.6, 0.55), P(x, CPy - 6.6, 0.55)]; g += poly(wp, 'shopglass'); if (rand() > 0.4) lit(wp); }
+    g += flagpole(asx - 1.4, CPy - 6.2);
+    objs.push({ depth: asx - 1.6 + CPy - 5.9, g });
+    block(asx - 6.6, CPy - 8.4, asx - 1.2, CPy - 5.6);
+    playground(asx - 4.6, CPy - 5.3);
+    pitch(asx - 6.4, CPy - 4.0, 3.6, 1.8);
+    place(asx - 4.1, CPy - 8.3, 1.6, '', 'ae');
+    // bigger two-storey brick building with a tall gym block
+    g = box(asx - 6.6, CPy - 13.4, asx - 1.6, CPy - 10.8, 0, 1.25, { l: brick, r: shade(brick, -0.18), t: '#9aa0a6' });
+    g += box(asx - 6.6, CPy - 13.4, asx - 4.4, CPy - 11.4, 1.25, 1.7, { l: shade(brick, 0.06), r: shade(brick, -0.12), t: '#8d939a' });
+    for (const z of [0.25, 0.75]) for (let x = asx - 6.3; x < asx - 1.9; x += 0.5) { const wp = [P(x, CPy - 10.8, z), P(x + 0.3, CPy - 10.8, z), P(x + 0.3, CPy - 10.8, z + 0.3), P(x, CPy - 10.8, z + 0.3)]; g += poly(wp, 'shopglass'); if (rand() > 0.4) lit(wp); }
     g += flagpole(asx - 1.4, CPy - 10.4);
     objs.push({ depth: asx - 1.6 + CPy - 10.6, g });
-    place(asx - 4.1, CPy - 13.4, 2.2, '', 'mss');
-    g = building(asx + 1.6, CPy - 12.8, 4.2, 2.6, 1.2, '#c9c1b0', { parapet: true });
-    g += poly([P(asx + 2.2, CPy - 10.2, 0.85), P(asx + 5.2, CPy - 10.2, 0.85), P(asx + 5.2, CPy - 10.2, 1.1), P(asx + 2.2, CPy - 10.2, 1.1)], 'school-band');
-    objs.push({ depth: asx + 5.8 + CPy - 10.2, g });
-    ground += tile(asx + 1.8, CPy - 9.6, asx + 4.2, CPy - 8.2, 'g-skate');
-    block(asx + 1.6, CPy - 9.8, asx + 4.4, CPy - 8);
-    place(asx + 3.7, CPy - 12.8, 2.0, '', 'sc');
+    block(asx - 6.8, CPy - 13.6, asx - 1.2, CPy - 10.4);
+    place(asx - 4.1, CPy - 13.5, 2.1, '', 'mss');
+    // one-storey center with a parking lot, across the road
+    g = box(asx + 1.6, CPy - 12.8, asx + 5.6, CPy - 10.4, 0, 0.9, { l: '#d3c6ad', r: shade('#d3c6ad', -0.17), t: '#7d868e' });
+    g += poly([P(asx + 1.6, CPy - 10.4, 0.9), P(asx + 5.6, CPy - 10.4, 0.9), P(asx + 5.6, CPy - 11.6, 1.35), P(asx + 1.6, CPy - 11.6, 1.35)], '#6c757d');
+    for (let x = asx + 1.9; x < asx + 5.4; x += 0.6) { const wp = [P(x, CPy - 10.4, 0.2), P(x + 0.4, CPy - 10.4, 0.2), P(x + 0.4, CPy - 10.4, 0.6), P(x, CPy - 10.4, 0.6)]; g += poly(wp, 'shopglass'); lit(wp); }
+    if (xmas) g += string([asx + 1.6, CPy - 10.4, 0.9], [asx + 5.6, CPy - 10.4, 0.9]);
+    objs.push({ depth: asx + 5.6 + CPy - 10.4, g });
+    ground += tile(asx + 1.6, CPy - 9.9, asx + 5.6, CPy - 8.1, '#8e9196');
+    for (let x = asx + 1.8; x < asx + 5.4; x += 0.45) ground += tile(x, CPy - 9.7, x + 0.04, CPy - 8.3, 'g-stall', 0.001);
+    block(asx + 1.4, CPy - 13, asx + 5.8, CPy - 7.9);
+    place(asx + 3.6, CPy - 12.9, 1.6, '', 'sc');
   }
-  {
-    const mx = CPx - 34;
-    ground += tile(mx - 0.55, Y0 - 2, mx + 0.55, WY0 - 4, 'g-ballast');
-    for (let y = Y0 - 2; y < WY0 - 4; y += 0.45) ground += tile(mx - 0.45, y, mx + 0.45, y + 0.16, 'g-tie', 0.002);
-    ground += tile(mx - 0.3, Y0 - 2, mx - 0.24, WY0 - 4, 'g-rail', 0.004) + tile(mx + 0.24, Y0 - 2, mx + 0.3, WY0 - 4, 'g-rail', 0.004);
-    block(mx - 0.8, Y0 - 2, mx + 0.8, WY0 - 4);
-    objs.push({ depth: mx + 2.4 + CPy + 1.2, g: box(mx + 1.0, CPy, mx + 2.4, CPy + 1.2, 0, 0.55, { l: '#c0603f', r: '#9c4a31', t: '#d47a5a' }) });
-    block(mx + 0.8, CPy - 0.2, mx + 2.6, CPy + 1.4);
-    place(mx, CPy - 1, 0.2, 'Metra · Vernon Hills');
-    const cx0 = mx + 3.4, cy0 = CPy - 4;
-    for (let r = 0; r < 4; r++) { roadX(cx0 - 0.4, cx0 + 9.4, cy0 + r * 2.5 + 1.75, 0.55, false); homesRow(cx0, cy0 + r * 2.5, 6, ['cc-roof-a', 'cc-roof-b'], ['#d9c3a3', '#c9ad8a', '#e3d2b8'], 1.55); }
-    place(cx0 + 4.5, cy0 - 0.8, 0.3, '', 'cc');
-  }
-  {
-    const mx = CPx + 12, my = CPy - 8;
-    park(mx - 3, my - 1, mx + 9, my + 9.5);
-    ground += tile(mx + 2.6, my + 3.2, mx + 3.4, my + 9.5, 'g-path');
-    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const a = mx - 1.4 + c * 1.6 + (c > 1 ? 1.2 : 0), b = my + 4.2 + r * 1.9; ground += tile(a, b, a + 1.2, b + 1.4, 'g-garden') + tile(a + 0.15, b + 0.15, a + 1.05, b + 1.25, 'g-garden-in', 0.001); }
-    ground += disc(mx + 3, my + 7.3, 0.55, 'stone') + disc(mx + 3, my + 7.3, 0.42, 'water', 0.001);
-    let g = '';
-    const mw = '#efe2c8', ms = '#d9c7a6';
-    g += box(mx, my, mx + 6, my + 3, 0, 1.2, { l: mw, r: ms, t: mw });
-    g += poly([P(mx - 0.15, my - 0.15, 1.2), P(mx + 6.15, my - 0.15, 1.2), P(mx + 5.2, my + 1.5, 1.85), P(mx + 0.8, my + 1.5, 1.85)], 'tile-roof-d') + poly([P(mx + 6.15, my - 0.15, 1.2), P(mx + 6.15, my + 3.15, 1.2), P(mx + 5.2, my + 1.5, 1.85)], 'tile-roof-d') + poly([P(mx + 0.8, my + 1.5, 1.85), P(mx + 5.2, my + 1.5, 1.85), P(mx + 6.15, my + 3.15, 1.2), P(mx - 0.15, my + 3.15, 1.2)], 'tile-roof');
-    g += box(mx + 4.2, my + 1.6, mx + 5.4, my + 2.8, 1.2, 2.5, { l: mw, r: ms, t: mw }) + poly([P(mx + 4.05, my + 2.95, 2.5), P(mx + 5.55, my + 2.95, 2.5), P(mx + 4.8, my + 2.2, 3.1)], 'tile-roof') + poly([P(mx + 5.55, my + 1.45, 2.5), P(mx + 5.55, my + 2.95, 2.5), P(mx + 4.8, my + 2.2, 3.1)], 'tile-roof-d');
-    for (let i = 0; i < 6; i++) { if (i === 3) continue; const a = mx + 0.35 + i * 0.95, wp = [P(a, my + 3, 0.35), P(a + 0.45, my + 3, 0.35), P(a + 0.45, my + 3, 0.85), P(a, my + 3, 0.85)]; g += poly(wp, 'mansion-win'); lit(wp); }
-    g += poly([P(mx + 2.75, my + 3, 0), P(mx + 3.25, my + 3, 0), P(mx + 3.25, my + 3, 0.8), P(mx + 2.75, my + 3, 0.8)], 'barn-door');
-    if (xmas) { g += string([mx - 0.15, my + 3.15, 1.2], [mx + 6.15, my + 3.15, 1.2], ['#fff3c4', '#ffd34d']); g += `<circle cx="${P(mx + 3, my + 3.01, 0.95)[0]}" cy="${P(mx + 3, my + 3.01, 0.95)[1]}" r="4" class="wreath big"/>`; }
-    objs.push({ depth: mx + 6 + my + 3, g });
-    block(mx - 3.2, my - 1.2, mx + 9.2, my + 9.7);
-    place(mx + 3, my - 0.6, 3.4, 'Cuneo Mansion & Gardens');
-    const gx = mx - 1, gy = my - 12;
-    for (const [a, b, r] of [[gx, gy + 6, 1.6], [gx + 1.8, gy + 4.8, 1.7], [gx + 3.8, gy + 3.6, 1.6], [gx + 5.8, gy + 2.6, 1.5], [gx + 7.8, gy + 1.8, 1.4]]) ground += disc(a, b, r, 'g-fairway');
-    ground += disc(gx + 8.8, gy + 1.2, 1.0, 'g-green', 0.001) + disc(gx + 3.4, gy + 6.6, 0.7, 'g-sand') + disc(gx + 7.2, gy + 5.2, 2.0, 'g-shore') + disc(gx + 7.2, gy + 5.2, 1.75, 'lake');
-    const f = P(gx + 8.8, gy + 1.2), ft = P(gx + 8.8, gy + 1.2, 1.0);
-    objs.push({ depth: gx + gy + 10, g: `<line x1="${f[0]}" y1="${f[1]}" x2="${ft[0]}" y2="${ft[1]}" class="pole"/><polygon points="${ft[0]},${ft[1]} ${ft[0] + 9},${ft[1] + 3} ${ft[0]},${ft[1] + 6}" fill="#d33b3b"/>` });
-    block(gx - 1.8, gy - 0.5, gx + 10, gy + 7.8);
-    place(gx + 4, gy + 6.5, 0.2, 'White Deer Run · Lake Charles');
-  }
-  for (let r = 0; r < 6; r++) {
-    const y0 = WY0 + 2 + r * 3.4;
-    if (y0 > WY1 + 6) break;
-    roadX(WX1 + 3.6, WX1 + 18, y0 + 1.9, 0.7, false);
-    homesRow(WX1 + 4, y0 + 0.4, 7);
-  }
-  place(CPx, CPy - 11, 0.3, 'Vernon Hills, IL');
-  place(PDx, 7, 0.3, 'Prosper, TX');
 
+  // Private place: traditional homes facing the street, alleys behind, on a walkable grid.
+  {
+    const cx0 = CPx - 40, cy0 = CPy - 5;
+    for (let r = 0; r < 4; r++) {
+      const y = cy0 + r * 3.0;
+      roadX(cx0 - 0.4, cx0 + 10.4, y + 1.75, 0.6, false);
+      ground += tile(cx0 - 0.2, y - 0.5, cx0 + 10.2, y - 0.28, '#b9b6ad');
+      homesRow(cx0, y + 0.0, 6, ['cc-roof-a', 'cc-roof-b'], ['#e8e2d3', '#cfd6cf', '#d9d2c3', '#c8ccd2', '#e3d8c2'], 1.75);
+    }
+    roadY(cy0 - 1, cy0 + 12, cx0 - 0.9, 0.6, false);
+    roadY(cy0 - 1, cy0 + 12, cx0 + 10.9, 0.6, false);
+    place(cx0 + 5, cy0 - 1.2, 0.3, '', 'cc');
+  }
+
+  place(CPx - 8, CPy - 17, 0.3, 'Vernon Hills, IL');
+  place(DNT - 9, 2.2, 0.3, 'Prosper, TX');
   // Dallas city grid: blocks of buildings from Uptown down past the river, tallest near downtown.
   {
     const dx0 = DNT + 7, dy0 = Y1 - 7, BS = 3.2;
