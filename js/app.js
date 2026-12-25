@@ -1,10 +1,10 @@
 // The Avenue — page logic: lock, map, pan/zoom, editing, directory.
-import { SUBDIVISIONS, HOMES } from './homes.js?v=5';
-import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=5';
-import { drawScene, esc, isLight } from './scene.js?v=5';
-import { locate, savedPlace, weather, season, sky as skyState, LABEL } from './env.js?v=5';
-import { createSky } from './fx.js?v=5';
-import { holidayOn } from './holidays.js?v=5';
+import { SUBDIVISIONS, HOMES } from './homes.js?v=6';
+import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=6';
+import { drawScene, esc, isLight } from './scene.js?v=6';
+import { locate, savedPlace, weather, season, sky as skyState, LABEL } from './env.js?v=6';
+import { createSky } from './fx.js?v=6';
+import { holidayOn } from './holidays.js?v=6';
 
 const $ = id => document.getElementById(id);
 const body = document.body, svg = $('map'), world = $('world');
@@ -65,10 +65,7 @@ function updateEnv() {
   const night = st.lights > 0.5;
   const fireworks = hol?.decor === 'newyear' && night && (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 7) || Q.has('decor'));
   const santa = hol?.decor === 'christmas' && night;
-  const dark = st.lights;
-  const mixc = (x, y, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(x.slice(i, i + 2), 16) * (1 - t) + parseInt(y.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
-  const skyline = mixc(st.sky[1], '#1c2230', 0.55 + dark * 0.3), skylineFar = mixc(st.sky[1], '#1c2230', 0.3 + dark * 0.3);
-  envState = { ...st, season: se, snow, holiday: hol, wind: w?.wind || 0, temp: w?.temp, fireworks, santa, xmas: hol?.decor === 'christmas', skyline, skylineFar };
+  envState = { ...st, season: se, snow, holiday: hol, wind: w?.wind || 0, temp: w?.temp, fireworks, santa, xmas: hol?.decor === 'christmas' };
   // body look
   const root = document.documentElement.style;
   root.setProperty('--sky0', st.sky[0]); root.setProperty('--sky1', st.sky[1]); root.setProperty('--sky2', st.sky[2]);
@@ -119,10 +116,41 @@ setInterval(() => refreshWeather(false), 15 * 60 * 1000);
 
 /* ---------------- map + pan/zoom ---------------- */
 let scene = null, vb = null, gateOpen = false;
+
+/* ---------------- private labels ----------------
+   Names of personal places (schools, streets, a subdivision) never live in this
+   public code. They arrive once per device in a private setup link (#k=...),
+   are encrypted with a key made from the passcode, and kept only on the device. */
+const PRIV = 'avenue.v1.private', PK = 'avenue.v1.pk';
+let priv = {}, pendingPriv = null, privKey = null;
+if (location.hash.startsWith('#k=')) {
+  try { pendingPriv = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3).replace(/-/g, '+').replace(/_/g, '/'))))); } catch { pendingPriv = null; }
+  history.replaceState(null, '', location.pathname + location.search);
+}
+async function privKeyFrom(pass, saltB64) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(saltB64), iterations: 210000 }, base, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+}
+async function openPriv() {
+  if (!privKey) { const raw = sessionStorage.getItem(PK); if (raw) privKey = await crypto.subtle.importKey('raw', unb64(raw), 'AES-GCM', true, ['encrypt', 'decrypt']); }
+  if (!privKey) return;
+  if (pendingPriv && typeof pendingPriv === 'object') {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, privKey, new TextEncoder().encode(JSON.stringify(pendingPriv)));
+    localStorage.setItem(PRIV, JSON.stringify({ iv: b64(iv), c: b64(c) }));
+    priv = pendingPriv; pendingPriv = null; render(); toast('Your private labels are saved on this device');
+    return;
+  }
+  try {
+    const st = JSON.parse(localStorage.getItem(PRIV) || 'null'); if (!st) return;
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(st.iv) }, privKey, unb64(st.c));
+    priv = JSON.parse(new TextDecoder().decode(pt)); render();
+  } catch { priv = {}; }
+}
 function render(keepView = true) {
   const shut = !gateOpen;
   const e = envState || {};
-  scene = drawScene(shut ? [] : subs(), shut ? [] : homes(), { season: e.season, snow: e.snow, decor: e.holiday?.decor, year: e.holiday?.year });
+  scene = drawScene(shut ? [] : subs(), shut ? [] : homes(), { season: e.season, snow: e.snow, decor: e.holiday?.decor, year: e.holiday?.year, priv: shut ? {} : priv });
   svg.innerHTML = scene.svg;
   if (!keepView || !vb) vb = fitTo(home());
   setVB(vb);
@@ -139,16 +167,17 @@ function fitTo([x, y, w, h]) {
   return [x, y, w, h];
 }
 function setVB(v) {
-  // keep the whole screen on land: the view must fit inside the world's diamond
-  const { cx: ox, cy: oy, A, B } = scene.world, a = aspect();
+  // free panning, but the centre of the screen stays on the map, and you can't
+  // zoom out past the whole map (Dallas is its southern edge)
+  const { X0, X1, Y0, Y1, TW, TH } = scene.world, a = aspect();
   let [x, y, w, h] = v;
-  const maxHalf = 0.97 / (1 / A + 1 / (a * B));
-  w = Math.min(Math.max(w, 220), maxHalf * 2); h = w / a;
-  let cx = x + w / 2, cy = y + h / 2;
-  const room = 1 - (w / 2 / A + h / 2 / B);
-  const used = Math.abs(cx - ox) / A + Math.abs(cy - oy) / B;
-  if (used > room) { const k = room / used; cx = ox + (cx - ox) * k; cy = oy + (cy - oy) * k; }
-  vb = [cx - w / 2, cy - h / 2, w, h];
+  const fullW = (X1 - X0 + Y1 - Y0) * TW / 2;
+  w = Math.min(Math.max(w, 220), fullW * 0.62); h = w / a;
+  const cx = x + w / 2, cy = y + h / 2;
+  let tx = cx / TW + cy / TH, ty = cy / TH - cx / TW;          // screen -> map
+  tx = Math.min(Math.max(tx, X0 + 4), X1 - 4); ty = Math.min(Math.max(ty, Y0 + 4), Y1 - 6);
+  const sx = (tx - ty) * TW / 2, sy = (tx + ty) * TH / 2;      // map -> screen
+  vb = [sx - w / 2, sy - h / 2, w, h];
   svg.setAttribute('viewBox', vb.map(n => n.toFixed(1)).join(' '));
 }
 function zoomAt(f, cx = world.clientWidth / 2, cy = world.clientHeight / 2) {
@@ -163,6 +192,7 @@ addEventListener('resize', () => { if (scene) setVB(vb); });
 world.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(e.ctrlKey ? -e.deltaY * 0.01 : e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
 
 const ptrs = new Map(); let dragged = false, start = null, pinch = null;
+world.addEventListener('dragstart', e => e.preventDefault());
 world.addEventListener('pointerdown', e => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 1) { dragged = false; start = { x: e.clientX, y: e.clientY, vb: [...vb] }; }
@@ -361,6 +391,10 @@ function showLock() {
   }
   setTimeout(() => $('pass1').focus(), 50);
 }
+async function keepKey(pass, ps) {
+  privKey = await privKeyFrom(pass, ps);
+  sessionStorage.setItem(PK, b64(await crypto.subtle.exportKey('raw', privKey)));
+}
 function unlock() {
   sessionStorage.setItem(OPEN, '1');
   gateOpen = true; render(false);
@@ -375,25 +409,31 @@ $('lockForm').onsubmit = async e => {
     if (p.length < 4) return fail('Use at least 4 characters.');
     if (p !== $('pass2').value) return fail("Those don't match.");
     const salt = crypto.getRandomValues(new Uint8Array(16)), iter = 210000;
-    localStorage.setItem(LOCK, JSON.stringify({ s: b64(salt), h: await derive(p, salt, iter), i: iter }));
-    unlock(); toast('Passcode set for this device'); return;
+    const ps = b64(crypto.getRandomValues(new Uint8Array(16)));
+    localStorage.setItem(LOCK, JSON.stringify({ s: b64(salt), h: await derive(p, salt, iter), i: iter, ps }));
+    await keepKey(p, ps);
+    unlock(); toast('Passcode set for this device'); openPriv(); return;
   }
   $('lockGo').disabled = true;
   const ok = (await derive(p, unb64(lk.s), lk.i)) === lk.h;
   $('lockGo').disabled = false;
-  if (ok) unlock(); else { fail('That passcode is not right.'); $('pass1').select(); }
+  if (ok) {
+    if (!lk.ps) { lk.ps = b64(crypto.getRandomValues(new Uint8Array(16))); localStorage.setItem(LOCK, JSON.stringify(lk)); }
+    await keepKey(p, lk.ps);
+    unlock(); openPriv();
+  } else { fail('That passcode is not right.'); $('pass1').select(); }
 };
 $('lockReset').onclick = () => {
   if (!confirm('Reset the passcode on this device? Homes you added only on this device will be cleared too.')) return;
-  localStorage.removeItem(LOCK); localStorage.removeItem(LOCAL);
+  localStorage.removeItem(LOCK); localStorage.removeItem(LOCAL); localStorage.removeItem(PRIV); sessionStorage.removeItem(PK); privKey = null; priv = {};
   local = { homes: {}, removed: [], subs: {}, subRemoved: [] }; render(false); showLock();
 };
-$('btnLock').onclick = () => { sessionStorage.removeItem(OPEN); showLock(); };
+$('btnLock').onclick = () => { sessionStorage.removeItem(OPEN); sessionStorage.removeItem(PK); privKey = null; priv = {}; showLock(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') { $('dir').hidden = true; peek.hidden = true; $('wxPop').hidden = true; } });
 
 /* ---------------- start ---------------- */
 updateEnv();
 refreshWeather(false);
 buildPickers();
-if (sessionStorage.getItem(OPEN) === '1' && readLock()) unlock(); else showLock();
+if (sessionStorage.getItem(OPEN) === '1' && readLock()) { unlock(); openPriv(); } else showLock();
 document.fonts?.ready.then(() => render());

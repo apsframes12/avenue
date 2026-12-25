@@ -1,7 +1,7 @@
 // The Avenue — draws the neighborhood as an isometric SVG.
 // Pure function of (subdivisions, homes): returns { svg, viewBox }.
-import { ICONS, LOGOS } from './icons.js?v=5';
-import { landscape } from './landscape.js?v=5';
+import { ICONS, LOGOS } from './icons.js?v=6';
+import { landscape } from './landscape.js?v=6';
 
 const TW = 56, TH = 28, ZH = 30;            // tile width/height, height scale
 const P = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
@@ -236,8 +236,10 @@ export function drawScene(subs, homes, opts = {}) {
   const WX0 = -3, WX1 = xEnd + 4.2;
   const WY0 = Math.min(-3.2, ...blocks.map(b => b.yTop - 1.2));
   const WY1 = Math.max(5.2, ...blocks.map(b => b.yBot + 1.2));
-  // the whole world: a square around the wall, big enough for the hometown landscape
-  const CX = (WX0 + WX1) / 2, CY = (WY0 + WY1) / 2, S = Math.max(WX1 - WX0, WY1 - WY0) / 2 + 30;
+  // the whole world: a rectangle around the wall, big enough for the hometown landscape,
+  // with Prosper to the west, Vernon Hills to the north and Dallas closing it to the south
+  const CX = (WX0 + WX1) / 2, CY = (WY0 + WY1) / 2;
+  const X0 = WX0 - 50, X1 = Math.max(WX1 + 22, CX + 34), Y0 = WY0 - 34, Y1 = Math.max(WY1 + 28, 40);
   const rand = rng(7 + homes.length * 31 + subs.length * 7);
 
   let ground = '', objs = [], light = '', badges = '', labels = '', signs = '';
@@ -399,12 +401,12 @@ export function drawScene(subs, homes, opts = {}) {
     if (free(x, y, 0.5)) { objs.push(tree(x, y, 0.8 + rand() * 0.45, kinds[(rand() * 5) | 0], env)); block(x - 0.5, y - 0.5, x + 0.5, y + 0.5); }
   }
   block(WX0 - 0.8, WY0 - 0.8, WX1 + 0.8, WY1 + 0.8);
-  const land = landscape({ P, poly, tile, disc, box, tree, esc, planeX, planeY, rand, env, block, free, objs, W: { WX0, WX1, WY0, WY1, CX, CY, S } });
+  const land = landscape({ P, poly, tile, disc, box, tree, esc, planeX, planeY, rand, env, block, free, objs, priv: opts.priv || {}, W: { WX0, WX1, WY0, WY1, X0, X1, Y0, Y1 } });
   ground = land.ground + ground; light += land.light; signs = land.places + signs;
   // trees across the open land: sparse prairie to the west, leafy woods to the east
-  const area = (2 * S) * (2 * S);
-  for (let i = 0; i < area * 0.55; i++) {
-    const x = CX - S + 0.6 + rand() * (2 * S - 1.2), y = CY - S + 0.6 + rand() * (2 * S - 1.2);
+  const area = (X1 - X0 + 24) * (Y1 - Y0 + 24);
+  for (let i = 0; i < area * 0.34; i++) {
+    const x = X0 - 1 + rand() * (X1 - X0 + 24), y = Y0 - 1 + rand() * (Y1 - Y0 + 1);
     const west = x < WX0 - 1;
     if (west && rand() > 0.28) continue;
     if (free(x, y, 0.55)) { objs.push(tree(x, y, 0.85 + rand() * 0.6, west ? (rand() > 0.7 ? 'cypress' : 'b') : kinds[(rand() * 5) | 0], env)); block(x - 0.6, y - 0.6, x + 0.6, y + 0.6); }
@@ -412,11 +414,10 @@ export function drawScene(subs, homes, opts = {}) {
 
   objs.sort((a, b) => a.depth - b.depth);
   // bounds from the field corners (+ room above for pins)
-  const corners = [P(CX - S, CY - S), P(CX + S, CY - S), P(CX + S, CY + S), P(CX - S, CY + S)];
+  const corners = [P(X0 - 40, Y0 - 40), P(X1 + 40, Y0 - 40), P(X1 + 40, Y1 + 40), P(X0 - 40, Y1 + 40)];
   const xs = corners.map(c => c[0]), ys = corners.map(c => c[1]);
   const vb = [Math.min(...xs), Math.min(...ys) - 400, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys) + 400];
-  const wctr = P(CX, CY);
-  const world = { cx: wctr[0], cy: wctr[1], A: S * TW, B: S * TH };
+  const world = { X0, X1, Y0, Y1, TW, TH };
   // the part worth framing on load: inside the wall plus the gate
   const innerPts = [P(WX0 - 2, WY0), P(WX1, WY0), P(WX1, WY1), P(WX0 - 2, WY1)];
   const ix = innerPts.map(c => c[0]), iy = innerPts.map(c => c[1]);

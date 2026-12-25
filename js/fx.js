@@ -2,36 +2,11 @@
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 
-// Dallas on the horizon, in silhouette: Fountain Place, Renaissance Tower,
-// Bank of America Plaza (green outline at night), Comerica Bank Tower, Chase
-// Tower, Reunion Tower and the Margaret Hunt Hill Bridge.
-const SKYLINE = `<svg class="skyline" viewBox="0 0 1200 170" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-  <g class="far">
-    <rect x="300" y="112" width="22" height="58"/><rect x="326" y="100" width="18" height="70"/><rect x="348" y="118" width="20" height="52"/>
-    <rect x="612" y="108" width="20" height="62"/><rect x="684" y="116" width="18" height="54"/><rect x="420" y="104" width="12" height="66"/><rect x="520" y="96" width="12" height="74"/>
-  </g>
-  <g class="near">
-    <polygon points="372,170 372,78 396,46 412,66 412,170"/>
-    <rect x="436" y="62" width="32" height="108"/><path d="M444,62 v-14 M452,62 v-22 M460,62 v-14" class="sp"/>
-    <rect x="484" y="28" width="34" height="142"/>
-    <rect x="536" y="54" width="30" height="116"/><rect x="540" y="46" width="22" height="8"/><rect x="545" y="40" width="12" height="6"/>
-    <path d="M580,170 V58 L594,46 L608,58 V170 Z"/>
-    <rect x="646" y="66" width="8" height="104"/><circle cx="650" cy="56" r="13"/>
-    <path d="M720,170 Q792,64 864,170" class="arch-s"/><path d="M700,166 H884" class="deck"/>
-  </g>
-  <g class="nite">
-    <path d="M436,62 L468,116 M468,62 L436,116 M436,116 L468,170 M468,116 L436,170" class="xl2"/>
-    <rect x="484" y="28" width="34" height="142" class="neon"/>
-    <rect x="589" y="66" width="10" height="18" class="key"/>
-    <g class="ball">${Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 6.28, r = 6 + (i % 3) * 3; return `<circle cx="${(650 + Math.cos(a) * r).toFixed(1)}" cy="${(56 + Math.sin(a) * r * .9).toFixed(1)}" r="1.5" class="b${i % 2}"/>`; }).join('')}</g>
-    <path d="M720,170 Q792,64 864,170" class="arch-lit"/>
-    <g class="wins">${Array.from({ length: 90 }, (_, i) => { const t = [[486, 516, 32], [438, 466, 66], [538, 564, 58], [582, 606, 62], [374, 410, 82]][i % 5]; const x = t[0] + ((i * 37) % (t[1] - t[0])), y = t[2] + ((i * 53) % (166 - t[2])); return `<rect x="${x}" y="${y}" width="1.6" height="2"/>`; }).join('')}</g>
-  </g>
-</svg>`;
-
 export function createSky(root) {
-  root.innerHTML = '<div class="horizon"></div>' + SKYLINE + `<div class="sun"></div><div class="moon"></div><div class="clouds"></div><canvas class="fall"></canvas><canvas class="boom"></canvas><div class="flash"></div><div class="haze"></div>`;
-  const sun = root.querySelector('.sun'), moon = root.querySelector('.moon'), clouds = root.querySelector('.clouds');
+  let back = document.getElementById('skyback'); if (!back) { back = document.createElement('div'); back.id = 'skyback'; document.body.prepend(back); }
+  back.innerHTML = `<div class="sun"></div><div class="moon"></div>`;
+  root.innerHTML = `<div class="clouds"></div><canvas class="fall"></canvas><canvas class="boom"></canvas><div class="flash"></div><div class="haze"></div>`;
+  const sun = back.querySelector('.sun'), moon = back.querySelector('.moon'), clouds = root.querySelector('.clouds');
   const fall = root.querySelector('.fall'), boom = root.querySelector('.boom'), flash = root.querySelector('.flash'), haze = root.querySelector('.haze');
   const fc = fall.getContext('2d'), bc = boom.getContext('2d');
   let santa = false, sleigh = null, nextSleigh = performance.now() + 4000;
@@ -85,10 +60,6 @@ export function createSky(root) {
     fireworks = !!state.fireworks;
     santa = !!state.santa;
     root.style.setProperty('--hz0', state.sky[0]); root.style.setProperty('--hz1', state.sky[1]); root.style.setProperty('--hz2', state.sky[2]);
-    root.style.setProperty('--sk-near', state.skyline);
-    root.style.setProperty('--sk-far', state.skylineFar);
-    root.style.setProperty('--sk-lit', String(state.lights));
-    root.querySelector('.skyline').classList.toggle('xmas', !!state.santa || !!state.xmas);
   }
 
   let last = performance.now();
