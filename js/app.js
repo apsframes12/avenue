@@ -1,10 +1,10 @@
 // The Avenue — page logic: lock, map, pan/zoom, editing, directory.
-import { SUBDIVISIONS, HOMES } from './homes.js?v=4';
-import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=4';
-import { drawScene, esc, isLight } from './scene.js?v=4';
-import { locate, savedPlace, weather, season, sky as skyState, LABEL } from './env.js?v=4';
-import { createSky } from './fx.js?v=4';
-import { holidayOn } from './holidays.js?v=4';
+import { SUBDIVISIONS, HOMES } from './homes.js?v=5';
+import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=5';
+import { drawScene, esc, isLight } from './scene.js?v=5';
+import { locate, savedPlace, weather, season, sky as skyState, LABEL } from './env.js?v=5';
+import { createSky } from './fx.js?v=5';
+import { holidayOn } from './holidays.js?v=5';
 
 const $ = id => document.getElementById(id);
 const body = document.body, svg = $('map'), world = $('world');
@@ -64,7 +64,11 @@ function updateEnv() {
   const hol = Q.has('decor') ? { id: Q.get('decor'), name: Q.get('decor'), decor: Q.get('decor'), year: d.getMonth() >= 10 ? d.getFullYear() + 1 : d.getFullYear() } : holidayOn(d);
   const night = st.lights > 0.5;
   const fireworks = hol?.decor === 'newyear' && night && (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 7) || Q.has('decor'));
-  envState = { ...st, season: se, snow, holiday: hol, wind: w?.wind || 0, temp: w?.temp, fireworks };
+  const santa = hol?.decor === 'christmas' && night;
+  const dark = st.lights;
+  const mixc = (x, y, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(x.slice(i, i + 2), 16) * (1 - t) + parseInt(y.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+  const skyline = mixc(st.sky[1], '#1c2230', 0.55 + dark * 0.3), skylineFar = mixc(st.sky[1], '#1c2230', 0.3 + dark * 0.3);
+  envState = { ...st, season: se, snow, holiday: hol, wind: w?.wind || 0, temp: w?.temp, fireworks, santa, xmas: hol?.decor === 'christmas', skyline, skylineFar };
   // body look
   const root = document.documentElement.style;
   root.setProperty('--sky0', st.sky[0]); root.setProperty('--sky1', st.sky[1]); root.setProperty('--sky2', st.sky[2]);
@@ -135,12 +139,16 @@ function fitTo([x, y, w, h]) {
   return [x, y, w, h];
 }
 function setVB(v) {
-  const B = scene.viewBox, a = aspect();
+  // keep the whole screen on land: the view must fit inside the world's diamond
+  const { cx: ox, cy: oy, A, B } = scene.world, a = aspect();
   let [x, y, w, h] = v;
-  w = Math.min(Math.max(w, 220), Math.max(B[2], B[3] * a) * 1.1); h = w / a;
-  x = Math.min(Math.max(x, B[0] - w * 0.3), B[0] + B[2] - w * 0.7);
-  y = Math.min(Math.max(y, B[1] - h * 0.3), B[1] + B[3] - h * 0.7);
-  vb = [x, y, w, h];
+  const maxHalf = 0.97 / (1 / A + 1 / (a * B));
+  w = Math.min(Math.max(w, 220), maxHalf * 2); h = w / a;
+  let cx = x + w / 2, cy = y + h / 2;
+  const room = 1 - (w / 2 / A + h / 2 / B);
+  const used = Math.abs(cx - ox) / A + Math.abs(cy - oy) / B;
+  if (used > room) { const k = room / used; cx = ox + (cx - ox) * k; cy = oy + (cy - oy) * k; }
+  vb = [cx - w / 2, cy - h / 2, w, h];
   svg.setAttribute('viewBox', vb.map(n => n.toFixed(1)).join(' '));
 }
 function zoomAt(f, cx = world.clientWidth / 2, cy = world.clientHeight / 2) {

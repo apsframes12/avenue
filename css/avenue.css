@@ -253,7 +253,7 @@ body.live .tint { transition: opacity 2s linear, fill 2s linear; }
 body.live .lights { transition: opacity 2s linear; }
 
 /* weather chip */
-.wx { gap: 8px; }
+.wx { gap: 8px; white-space: nowrap; }
 .wx svg { width: 18px; height: 18px; }
 .wx-pop { position: fixed; top: 74px; right: max(18px, env(safe-area-inset-right)); width: min(300px, calc(100% - 24px)); padding: 16px; border-radius: 18px; background: rgba(13, 15, 19, .94); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, .4); font-size: 13.5px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .wx-pop .big { display: flex; align-items: baseline; gap: 10px; } .wx-pop .big b { font: 400 40px/1 var(--serif); }
@@ -287,3 +287,68 @@ body.live .lights { transition: opacity 2s linear; }
 .ny-plate { fill: #15171b; stroke: #ffd36b; stroke-width: .8; }
 .ny-text { font: 700 8px var(--ui); fill: #ffd36b; text-anchor: middle; dominant-baseline: middle; letter-spacing: .22em; }
 .ny-glow { fill: #ffd36b; opacity: .25; filter: url(#soft); }
+
+/* ---------- hometown landscape ---------- */
+.g-prairie { fill: #b8c08f; } .s-winter .g-prairie { fill: #c2bb8e; } .s-snow .g-prairie { fill: #edf1f4; }
+.g-ballast { fill: #9a948a; } .g-tie { fill: #6e5a47; } .g-rail { fill: #4a4e55; }
+.g-median { fill: #cfc8b4; }
+.pole { stroke: #5d6168; stroke-width: 1.4; }
+.hwy-sign { fill: #1f6b3a; stroke: #fff; stroke-width: .7; }
+.hwy-text { font: 700 5.6px var(--ui); fill: #fff; text-anchor: middle; dominant-baseline: middle; } .hwy-text.s { font-size: 5px; }
+.silo-l { fill: #e2ddd2; } .silo-r { fill: #bdb6a8; } .silo-t { fill: #efebe3; } .silo-dd { fill: #a39b8c; }
+.s-snow .silo-t { fill: #fbfcfd; }
+.shopglass { fill: #4b5862; } .mansion-win { fill: #5a6670; }
+.win-lit { fill: #ffd27a; opacity: .85; } .win-lit.warm { fill: #ffcf73; }
+.storeband { fill: #7a2d2d; }
+.g-park { fill: #8f9296; } .g-stall { fill: #e9e6de; opacity: .8; }
+.g-pitch { fill: #7fb05a; } .s-winter .g-pitch { fill: #93a86a; } .s-snow .g-pitch { fill: #e8eef1; } .g-line { fill: #fff; opacity: .85; }
+.g-shore { fill: #d8cfb3; } .lake { fill: #6fb3c9; } .s-snow .lake { fill: #cfe3ea; }
+.g-sand { fill: #f0e4c4; } .lagoon { fill: #3fc7cf; } .lagoon-hi { fill: #8fe6ea; opacity: .6; }
+.fence { stroke: #8a7358; stroke-width: 1.1; }
+.barn-l { fill: #a8352a; } .barn-r { fill: #86281f; } .barn-roof { fill: #8b8f95; } .barn-roof-b { fill: #6d7177; } .barn-door { fill: #5b3a26; }
+.s-snow .barn-roof, .s-snow .barn-roof-b { fill: #f4f6f8; }
+.hay { fill: #d8b36a; } .hay-end { fill: #c49a4e; } .cow-b { fill: #2b2b2b; } .cow-w { fill: #f2f0ea; stroke: #2b2b2b; stroke-width: .5; }
+.g-parkland { fill: #9cbc7c; } .s-winter .g-parkland { fill: #aab589; } .s-snow .g-parkland { fill: #eef2f5; }
+.g-trail { fill: none; stroke: #d9cfb6; stroke-width: 3; }
+.hill-a { fill: #8fb06f; } .hill-b { fill: #9cbd7b; } .s-winter .hill-a { fill: #a3ad80; } .s-winter .hill-b { fill: #afb98c; } .s-snow .hill-a { fill: #e7edf1; } .s-snow .hill-b { fill: #f6f8fa; }
+.sled-track { stroke: #fff; stroke-width: 1.2; opacity: .7; fill: none; }
+.gz-l, .gz-t { fill: #f2efe8; } .gz-r { fill: #d6d1c6; } .gz-post { stroke: #f2efe8; stroke-width: 1.6; } .gz-roof { fill: #4c5a6a; } .gz-roof-d { fill: #3a4654; }
+.g-garden { fill: #4f7a3f; } .g-garden-in { fill: #8db36a; } .s-snow .g-garden-in { fill: #f4f6f8; }
+.tile-roof { fill: #c0603f; } .tile-roof-d { fill: #9c4a31; } .s-snow .tile-roof, .s-snow .tile-roof-d { fill: #f6f8fa; }
+.g-fairway { fill: #8cc069; } .g-green { fill: #a6d67e; } .s-winter .g-fairway { fill: #9fb578; } .s-snow .g-fairway, .s-snow .g-green { fill: #f0f4f6; }
+.vh-roof-a { fill: #4a4f57; } .vh-roof-b { fill: #5d4c43; } .vh-roof-c { fill: #3f4a43; }
+.vh-roof-a.d { fill: #3a3e45; } .vh-roof-b.d { fill: #4a3c35; } .vh-roof-c.d { fill: #333b36; }
+.river { fill: #5d9fb4; } .s-snow .river { fill: #9fc6d3; }
+.bridge-arch { fill: none; stroke: #f4f4f2; stroke-width: 3.2; } .bridge-cable { stroke: #e7e7e4; stroke-width: .6; }
+.bridge-glow { fill: none; stroke: #fff6d8; stroke-width: 3; opacity: .7; filter: url(#soft); }
+.dot { fill: #ffe3a3; opacity: .8; }
+.xline { stroke: rgba(255, 255, 255, .5); stroke-width: 1; } .xline-lit { stroke: #e8f3ff; stroke-width: 1.4; }
+.spire { stroke: #b9c1c8; stroke-width: 1.2; }
+.neon-green { stroke: #3dff7a; stroke-width: 1.6; filter: drop-shadow(0 0 3px #3dff7a); }
+.keyhole { fill: #9fc6e0; opacity: .85; }
+.reunion-col { fill: #c9c4b9; } .reunion-col-d { fill: #a8a295; }
+.reunion-ball { fill: #9aa3ab; stroke: #7c858d; stroke-width: 1; } .reunion-grid { stroke: #7c858d; stroke-width: .8; fill: none; }
+.place rect { fill: rgba(17, 19, 23, .55); } .place text { font: 600 8px var(--ui); fill: #fff; text-anchor: middle; dominant-baseline: middle; letter-spacing: .04em; }
+.place { pointer-events: none; }
+/* more Christmas */
+.cane { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; }
+.cane-stripe { fill: none; stroke: #d33b3b; stroke-width: 1.6; stroke-dasharray: 1.4 1.4; stroke-linecap: butt; }
+.deer { fill: none; stroke: #f4ecd6; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.deer-glow { fill: none; stroke: #fff2c2; stroke-width: 2.4; stroke-linecap: round; filter: url(#soft); }
+.snowman { fill: #fbfcfd; stroke: #d6dde2; stroke-width: .6; }
+
+/* Dallas on the horizon */
+#sky .horizon { position: absolute; left: 0; right: 0; top: 0; height: clamp(150px, 26vh, 240px); transition: background 2s linear;
+  background: linear-gradient(180deg, var(--hz0, #6fa8dc) 0%, var(--hz1, #b9d8f0) 42%, color-mix(in srgb, var(--hz2, #eef3ea) 70%, transparent) 62%, transparent 100%); }
+#sky .skyline { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: clamp(110px, 17vh, 170px);
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%); mask-image: linear-gradient(180deg, #000 72%, transparent 100%); }
+#sky .skyline .far { fill: var(--sk-far, #8a93a0); } #sky .skyline .near { fill: var(--sk-near, #5b6573); }
+#sky .skyline .sp { stroke: var(--sk-near, #5b6573); stroke-width: 2; fill: none; }
+#sky .skyline .arch-s { fill: none; stroke: #f2f2ee; stroke-width: 3.5; opacity: .85; } #sky .skyline .deck { stroke: var(--sk-near); stroke-width: 3; }
+#sky .skyline .nite { opacity: var(--sk-lit, 0); transition: opacity 2s; }
+#sky .skyline .xl2 { stroke: #e8f3ff; stroke-width: 1.4; fill: none; }
+#sky .skyline .neon { fill: none; stroke: #3dff7a; stroke-width: 2; filter: drop-shadow(0 0 4px #3dff7a); }
+#sky .skyline .key { fill: #bfe2ff; }
+#sky .skyline .b0, #sky .skyline .b1 { fill: #fff3c4; } #sky .skyline.xmas .b0 { fill: #ff4d4d; } #sky .skyline.xmas .b1 { fill: #5dff8a; }
+#sky .skyline .arch-lit { fill: none; stroke: #fff6d8; stroke-width: 3; filter: drop-shadow(0 0 4px #fff6d8); }
+#sky .skyline .wins rect { fill: #ffe3a3; opacity: .85; }

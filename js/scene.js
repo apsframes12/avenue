@@ -1,6 +1,7 @@
 // The Avenue — draws the neighborhood as an isometric SVG.
 // Pure function of (subdivisions, homes): returns { svg, viewBox }.
-import { ICONS, LOGOS } from './icons.js?v=4';
+import { ICONS, LOGOS } from './icons.js?v=5';
+import { landscape } from './landscape.js?v=5';
 
 const TW = 56, TH = 28, ZH = 30;            // tile width/height, height scale
 const P = (x, y, z = 0) => [(x - y) * TW / 2, (x + y) * TH / 2 - z * ZH];
@@ -110,6 +111,23 @@ function house(home, lot, env = {}) {
     }
   }
   if (env.decor === 'christmas') {
+    // candy canes along the path
+    for (const t of [0.3, 0.6, 0.9]) {
+      const yy = y1 + (lot.street - y1) * t;
+      for (const side of [-0.32, 0.32]) { const b = P(dx + side, yy), c = P(dx + side, yy, 0.32); g += `<path d="M${b[0]},${b[1]} L${c[0]},${c[1]} q0,-3 2.6,-3 q2.4,0 2.4,2.6" class="cane"/><path d="M${b[0]},${b[1]} L${c[0]},${c[1]} q0,-3 2.6,-3 q2.4,0 2.4,2.6" class="cane-stripe"/>`; }
+    }
+    // a light-up reindeer (or a snowman when it snows) on the lawn
+    const rx = lx1 - 0.55, ry = ly1 - 0.6, rp = P(rx, ry);
+    if (env.snow) {
+      g += `<circle cx="${rp[0]}" cy="${rp[1] - 5}" r="5.5" class="snowman"/><circle cx="${rp[0]}" cy="${rp[1] - 13}" r="4" class="snowman"/><circle cx="${rp[0] + 1.2}" cy="${rp[1] - 13.5}" r=".8" fill="#e8742c"/><rect x="${rp[0] - 3}" y="${rp[1] - 20}" width="6" height="3.5" fill="#1d1d1d"/><path d="M${rp[0] - 3.5},${rp[1] - 10} h7" stroke="#d33b3b" stroke-width="1.6"/>`;
+    } else {
+      const deer = `M${rp[0] - 8},${rp[1] - 8} h11 l3,-5 l3,-1 M${rp[0] + 6},${rp[1] - 14} l-1,-4 M${rp[0] + 6},${rp[1] - 14} l2,-3.5 M${rp[0] - 7},${rp[1] - 8} v8 M${rp[0] - 4},${rp[1] - 8} v8 M${rp[0] + 1},${rp[1] - 8} v8 M${rp[0] + 3.5},${rp[1] - 8} v8`;
+      g += `<path d="${deer}" class="deer"/>`;
+      light += `<path d="${deer}" class="deer-glow"/>`;
+    }
+    // presents by the door
+    const pp = P(x0 + 0.75, y1 + 0.18);
+    g += `<rect x="${pp[0]}" y="${pp[1] - 5}" width="5" height="4.5" rx=".6" fill="#d33b3b"/><rect x="${pp[0] + 2.1}" y="${pp[1] - 5}" width=".9" height="4.5" fill="#ffd34d"/><rect x="${pp[0] + 5.6}" y="${pp[1] - 4}" width="4" height="3.6" rx=".6" fill="#2e8fe0"/><rect x="${pp[0] + 7.2}" y="${pp[1] - 4}" width=".8" height="3.6" fill="#fff"/>`;
     const w = P(x0 + 0.41, y1 + 0.01, home.style === 'modern' ? 0.5 : 0.48);
     g += `<circle cx="${w[0].toFixed(1)}" cy="${w[1].toFixed(1)}" r="3.4" class="wreath"/><circle cx="${(w[0] + 0.5).toFixed(1)}" cy="${(w[1] + 3).toFixed(1)}" r="1.3" class="bow"/>`;
   }
@@ -218,20 +236,21 @@ export function drawScene(subs, homes, opts = {}) {
   const WX0 = -3, WX1 = xEnd + 4.2;
   const WY0 = Math.min(-3.2, ...blocks.map(b => b.yTop - 1.2));
   const WY1 = Math.max(5.2, ...blocks.map(b => b.yBot + 1.2));
-  const F = 5;                                  // field around the wall
+  // the whole world: a square around the wall, big enough for the hometown landscape
+  const CX = (WX0 + WX1) / 2, CY = (WY0 + WY1) / 2, S = Math.max(WX1 - WX0, WY1 - WY0) / 2 + 30;
   const rand = rng(7 + homes.length * 31 + subs.length * 7);
 
   let ground = '', objs = [], light = '', badges = '', labels = '', signs = '';
   const blocked = [];                           // rectangles trees must avoid
   const block = (x0, y0, x1, y1) => blocked.push([x0, y0, x1, y1]);
 
-  // fields, land, avenue
-  ground += tile(WX0 - F - 7, WY0 - F, WX1 + F, WY1 + F, 'g-field');
-  ground += tile(WX0, WY0, WX1, WY1, 'g-land');
-  ground += tile(WX0 - F - 7, -0.35, xEnd, 2.35, 'g-walk');
-  ground += tile(WX0 - F - 7, 0, xEnd, 2, 'g-road');
-  block(WX0 - F - 8, -0.6, xEnd + 4, 2.6);
-  for (let x = WX0 - F - 6.5; x < xEnd - 0.6; x += 1.15) ground += tile(x, 0.97, x + 0.55, 1.03, 'g-dash', 0.001);
+  // land inside the wall and the avenue (the land outside comes from landscape())
+  let inner = tile(WX0, WY0, WX1, WY1, 'g-land');
+  inner += tile(WX0 - 0.2, -0.35, xEnd, 2.35, 'g-walk');
+  inner += tile(WX0 - 0.2, 0, xEnd, 2, 'g-road');
+  block(WX0 - 1, -0.6, xEnd + 4, 2.6);
+  for (let x = WX0 + 0.2; x < xEnd - 0.6; x += 1.15) inner += tile(x, 0.97, x + 0.55, 1.03, 'g-dash', 0.001);
+  ground += inner;
   // roundabout + fountain at the end of the avenue
   const RX = xEnd + 1.3, RY = 1;
   ground += disc(RX, RY, 2.35, 'g-walk') + disc(RX, RY, 2.0, 'g-road') + disc(RX, RY, 1.05, 'g-district') + disc(RX, RY, 0.95, 'g-lot');
@@ -319,6 +338,20 @@ export function drawScene(subs, homes, opts = {}) {
     if (y1 > 2.85) seg(WX0, Math.max(y, 2.85), WX0 + WT, y1);
   }
   for (let x = WX0 + 4; x < WX1 - 1; x += 4) { pier(x, WY0 + WT / 2); pier(x, WY1 - WT / 2); }
+  if (env.decor) {
+    // string lights along the top of the two front walls
+    const cols = env.decor === 'christmas' ? ['#ff4d4d', '#ffd34d', '#4dd2ff', '#5dff8a'] : ['#ffe9a8', '#ffffff', '#ffcf5a'];
+    const run = (a, b, depthFn) => {
+      const A = P(...a), B = P(...b), n = Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / 7);
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t + Math.abs(Math.sin(t * n / 4 * Math.PI)) * 2, c = cols[i % cols.length];
+        objs.push({ depth: depthFn(t) + 0.3, g: `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.3" fill="${c}" class="xl"/>` });
+        light += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${c}" class="xlg" style="animation-delay:${((i * 0.33) % 2).toFixed(2)}s"/>`;
+      }
+    };
+    run([WX0, WY1, WH], [WX1, WY1, WH], t => WX0 + (WX1 - WX0) * t + WY1);
+    run([WX1, WY0, WH], [WX1, WY1, WH], t => WX1 + WY0 + (WY1 - WY0) * t);
+  }
   for (let y = WY0 + 4; y < WY1 - 1; y += 4) { pier(WX1 - WT / 2, y); if (y < -1.4 || y > 3.4) pier(WX0 + WT / 2, y); }
   // gate posts, sliding gates, arch and lanterns
   const GX = WX0 + WT / 2;
@@ -353,7 +386,9 @@ export function drawScene(subs, homes, opts = {}) {
   // street lamps along the avenue
   for (let x = WX0 + 1.6; x < xEnd - 0.5; x += 3.2) {
     const y = ((x - WX0) / 3.2 | 0) % 2 ? 2.2 : -0.2;
-    const l = lamp(x, y); objs.push(l); light += l.light;
+    const l = lamp(x, y);
+    if (env.decor === 'christmas') { const m = P(x, y, 0.85); l.g += `<circle cx="${m[0]}" cy="${m[1]}" r="2.8" class="wreath"/><circle cx="${m[0]}" cy="${m[1] + 2.4}" r="1.1" class="bow"/>`; }
+    objs.push(l); light += l.light;
   }
   // trees: avenue rows, then scattered on open land and in the fields
   const free = (x, y, pad = 0.45) => !blocked.some(([a, b, c, d]) => x > a - pad && x < c + pad && y > b - pad && y < d + pad);
@@ -363,20 +398,28 @@ export function drawScene(subs, homes, opts = {}) {
     const x = WX0 + 0.6 + rand() * (WX1 - WX0 - 1.2), y = WY0 + 0.6 + rand() * (WY1 - WY0 - 1.2);
     if (free(x, y, 0.5)) { objs.push(tree(x, y, 0.8 + rand() * 0.45, kinds[(rand() * 5) | 0], env)); block(x - 0.5, y - 0.5, x + 0.5, y + 0.5); }
   }
-  for (let i = 0; i < 420; i++) {
-    const x = WX0 - F - 6 + rand() * (WX1 - WX0 + 2 * F + 6), y = WY0 - F + 0.5 + rand() * (WY1 - WY0 + 2 * F - 1);
-    if (inWall(x, y) || (x > WX0 - 0.8 && x < WX1 + 0.8 && y > WY0 - 0.8 && y < WY1 + 0.8)) continue;
-    if (free(x, y, 0.6)) { objs.push(tree(x, y, 0.85 + rand() * 0.6, kinds[(rand() * 5) | 0], env)); block(x - 0.7, y - 0.7, x + 0.7, y + 0.7); }
+  block(WX0 - 0.8, WY0 - 0.8, WX1 + 0.8, WY1 + 0.8);
+  const land = landscape({ P, poly, tile, disc, box, tree, esc, planeX, planeY, rand, env, block, free, objs, W: { WX0, WX1, WY0, WY1, CX, CY, S } });
+  ground = land.ground + ground; light += land.light; signs = land.places + signs;
+  // trees across the open land: sparse prairie to the west, leafy woods to the east
+  const area = (2 * S) * (2 * S);
+  for (let i = 0; i < area * 0.55; i++) {
+    const x = CX - S + 0.6 + rand() * (2 * S - 1.2), y = CY - S + 0.6 + rand() * (2 * S - 1.2);
+    const west = x < WX0 - 1;
+    if (west && rand() > 0.28) continue;
+    if (free(x, y, 0.55)) { objs.push(tree(x, y, 0.85 + rand() * 0.6, west ? (rand() > 0.7 ? 'cypress' : 'b') : kinds[(rand() * 5) | 0], env)); block(x - 0.6, y - 0.6, x + 0.6, y + 0.6); }
   }
 
   objs.sort((a, b) => a.depth - b.depth);
   // bounds from the field corners (+ room above for pins)
-  const corners = [P(WX0 - F - 7, WY0 - F), P(WX1 + F, WY0 - F), P(WX1 + F, WY1 + F), P(WX0 - F - 7, WY1 + F)];
+  const corners = [P(CX - S, CY - S), P(CX + S, CY - S), P(CX + S, CY + S), P(CX - S, CY + S)];
   const xs = corners.map(c => c[0]), ys = corners.map(c => c[1]);
-  const vb = [Math.min(...xs), Math.min(...ys) - 60, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys) + 60];
+  const vb = [Math.min(...xs), Math.min(...ys) - 400, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys) + 400];
+  const wctr = P(CX, CY);
+  const world = { cx: wctr[0], cy: wctr[1], A: S * TW, B: S * TH };
   // the part worth framing on load: inside the wall plus the gate
-  const inner = [P(WX0 - 2, WY0), P(WX1, WY0), P(WX1, WY1), P(WX0 - 2, WY1)];
-  const ix = inner.map(c => c[0]), iy = inner.map(c => c[1]);
+  const innerPts = [P(WX0 - 2, WY0), P(WX1, WY0), P(WX1, WY1), P(WX0 - 2, WY1)];
+  const ix = innerPts.map(c => c[0]), iy = innerPts.map(c => c[1]);
   const focus = [Math.min(...ix) - 20, Math.min(...iy) - 70, Math.max(...ix) - Math.min(...ix) + 40, Math.max(...iy) - Math.min(...iy) + 100];
 
   const svg = `
@@ -398,5 +441,5 @@ export function drawScene(subs, homes, opts = {}) {
   for (const b of blocks) cp.push(P(b.X0 - 0.4, b.yTop), P(b.X0 + b.W + 1.3, b.yTop), P(b.X0 + b.W + 1.3, b.yBot), P(b.X0 - 0.4, b.yBot));
   const cx = cp.map(c => c[0]), cy = cp.map(c => c[1]);
   const core = [Math.min(...cx) - 10, Math.min(...cy) - 70, Math.max(...cx) - Math.min(...cx) + 20, Math.max(...cy) - Math.min(...cy) + 90];
-  return { svg, viewBox: vb, focus, core };
+  return { svg, viewBox: vb, focus, core, world };
 }
