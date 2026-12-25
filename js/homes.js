@@ -22,7 +22,7 @@ export const SUBDIVISIONS = [
 ];
 
 export const HOMES = [
-  { id: 'eyeline-live',  sub: 'commons', , name: 'Eyeline Live',  url: 'https://apsframes12.github.io/Eyeline-Live/',  tagline: 'AI camera that frames the shot', logo: 'eyeline', icon: 'eye', color: '#ff9a3c', style: 'classic' },
+  { id: 'eyeline-live',  sub: 'commons',  name: 'Eyeline Live',  url: 'https://apsframes12.github.io/Eyeline-Live/',  tagline: 'AI camera that frames the shot', logo: 'eyeline', icon: 'eye', color: '#ff9a3c', style: 'classic' },
   { id: 'legacy-arm',    sub: 'legacy',   name: 'Legacy ARM',    url: 'https://apsframes12.github.io/legacy-crm/',    tagline: 'Athletes, deals and the portal', logo: 'legacy-arm', icon: 'shield', color: '#c8ff3d', style: 'modern'  },
   { id: 'programfit',    sub: 'legacy',   name: 'ProgramFit',    url: 'https://apsframes12.github.io/programfit/',    tagline: 'Find the right program',         logo: 'programfit', icon: 'target', color: '#2e8fe0', style: 'classic' },
   { id: 'legacy-studio', sub: 'legacy',   name: 'Legacy Studio', url: 'https://apsframes12.github.io/legacy-studio/', tagline: 'Graphics, carousels and video',  logo: 'legacy-studio', icon: 'play', color: '#ff4d2e', style: 'tall'    },

@@ -335,7 +335,9 @@ export function drawScene(subs, homes, opts = {}) {
     split(ex0, gx0, (a, c) => run(a, FY - T, c, FY));
     split(gx1, ex1, (a, c) => run(a, FY - T, c, FY));
     for (const x of [ex0 + T / 2, ex1 - T / 2]) for (const y of [yTop + T / 2, FY - T / 2]) post(x, y, 1.0);
-    for (let x = gx1 + 3.2; x < ex1 - 1.2; x += 3.2) post(x, gy, 1.0);
+    const uplight = (x, y) => { const p = P(x, y, 1.12); light += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="13" class="halo"/><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.8" class="bulb"/>`; };
+    for (let x = gx1 + 3.2; x < ex1 - 1.2; x += 3.2) { post(x, gy, 1.0); uplight(x, gy); }
+    for (const [x, y] of [[ex0 + T / 2, gy], [ex1 - T / 2, gy], [ex1 - T / 2, (yTop + FY) / 2], [ex1 - T / 2, yTop + T / 2], [ex0 + T / 2, yTop + T / 2]]) uplight(x, y);
     post(ex1 - T / 2, (yTop + FY) / 2, 1.0); post(ex0 + T / 2, (yTop + FY) / 2, 1.0);
 
     // gate towers, iron gates and the name over the top
