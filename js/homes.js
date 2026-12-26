@@ -30,7 +30,7 @@ export const HOMES = [
   { id: 'legacy-studio', sub: 'legacy',   name: 'Legacy Studio', url: 'https://apsframes12.github.io/legacy-studio/', tagline: 'Graphics, carousels and video',  logo: 'legacy-studio', icon: 'play', color: '#ff4d2e', style: 'tall'    },
   { id: 'bell',          sub: 'personal', name: 'Bell',          url: 'https://claude.ai/artifact/WpC92GjTvje8cwpTed9yis', tagline: 'From opening bell to closing bell', logo: 'bell', icon: 'chart', color: '#35b07a', style: 'modern' },
   { id: 'jarvis',        sub: 'personal', name: 'Jarvis',        url: 'https://apsframes12.github.io/jarvis/',        tagline: 'Your call-up assistant',         logo: 'jarvis', icon: 'spark', color: '#4cc9ff', style: 'tall' },
-  { id: 'docket',        sub: 'personal', name: 'Docket',        url: 'https://apsframes12.github.io/docket/',        tagline: 'Everything on your plate',       logo: 'docket', icon: 'book', color: '#6f8cff', style: 'classic' },
+  { id: 'docket',        sub: 'personal', name: 'Docket',        url: 'https://apsframes12.github.io/docket/',        tagline: 'Everything on your plate',       logo: 'docket', icon: 'book', color: '#9a6bff', style: 'classic' },
   { id: 'fitcheck',      sub: 'personal', name: 'Fit Check',     url: 'https://apsframes12.github.io/fit-check/',     tagline: 'Today\'s outfit, picked for you', logo: 'fitcheck', icon: 'bag', color: '#ff8a5b', style: 'classic' },
   { id: 'stack',         sub: 'personal', name: 'Stack',         url: 'https://apsframes12.github.io/stack/',         tagline: 'Your net worth, growing',        logo: 'stack', icon: 'chart', color: '#3ddc97', style: 'modern' },
 ];
