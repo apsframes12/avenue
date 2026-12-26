@@ -30,5 +30,6 @@ export const HOMES = [
   { id: 'legacy-studio', sub: 'legacy',   name: 'Legacy Studio', url: 'https://apsframes12.github.io/legacy-studio/', tagline: 'Graphics, carousels and video',  logo: 'legacy-studio', icon: 'play', color: '#ff4d2e', style: 'tall'    },
   { id: 'bell',          sub: 'personal', name: 'Bell',          url: 'https://claude.ai/artifact/WpC92GjTvje8cwpTed9yis', tagline: 'From opening bell to closing bell', logo: 'bell', icon: 'chart', color: '#35b07a', style: 'modern' },
   { id: 'jarvis',        sub: 'personal', name: 'Jarvis',        url: 'https://apsframes12.github.io/jarvis/',        tagline: 'Your call-up assistant',         logo: 'jarvis', icon: 'spark', color: '#4cc9ff', style: 'tall' },
+  { id: 'docket',        sub: 'personal', name: 'Docket',        url: 'https://apsframes12.github.io/docket/',        tagline: 'Everything on your plate',       logo: 'docket', icon: 'book', color: '#6f8cff', style: 'classic' },
   { id: 'finance',       sub: 'personal', name: 'Finance tracker', url: '', tagline: 'Coming soon', soon: true, icon: 'chart', color: '#e9c77b', style: 'classic' },
 ];
