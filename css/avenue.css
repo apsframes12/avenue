@@ -48,6 +48,8 @@ body.locked #map { filter: blur(5px) saturate(.85); transform: scale(1.03); }
 .ch-l { fill: #b9b1a3; } .ch-r { fill: #9e9688; } .ch-t { fill: #7d766b; } .glass { fill: #a8bfca; }
 .logo-tile { fill: #0b0b0c; stroke-width: 1.6; }
 .dir-ico.logo { background: #0b0b0c; } .dir-ico.logo svg { width: 26px; height: 26px; }
+.dir-ico.art { background: none; } .dir-ico.art img { width: 40px; height: 40px; display: block; }
+.art-shadow { fill: none; }
 
 /* ---------- dark theme (default) ---------- */
 .t-dark {

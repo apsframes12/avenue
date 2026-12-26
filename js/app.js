@@ -1,10 +1,11 @@
 // The Avenue — page logic: lock, map, pan/zoom, editing, directory.
-import { SUBDIVISIONS, HOMES } from './homes.js?v=13';
-import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=13';
-import { drawScene, esc, isLight } from './scene.js?v=13';
-import { locate, savedPlace, weather, season, sky as skyState, LABEL } from './env.js?v=13';
-import { createSky } from './fx.js?v=13';
-import { holidayOn } from './holidays.js?v=13';
+import { SUBDIVISIONS, HOMES } from './homes.js?v=14';
+import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=14';
+import { ART } from './art.js?v=14';
+import { drawScene, esc, isLight } from './scene.js?v=14';
+import { locate, savedPlace, weather, season, sky as skyState, LABEL } from './env.js?v=14';
+import { createSky } from './fx.js?v=14';
+import { holidayOn } from './holidays.js?v=14';
 
 const $ = id => document.getElementById(id);
 const body = document.body, svg = $('map'), world = $('world');
@@ -258,6 +259,7 @@ svg.addEventListener('click', e => {
 
 /* ---------------- directory ---------------- */
 function icoTile(h) {
+  if (ART[h.logo]) return `<span class="dir-ico art"><img src="${ART[h.logo]}" alt=""></span>`;
   if (LOGOS[h.logo]) return `<span class="dir-ico logo" style="box-shadow:inset 0 0 0 1.5px ${esc(h.color)}"><svg viewBox="0 0 30 30">${LOGOS[h.logo]}</svg></span>`;
   const ink = isLight(h.color) ? '#111214' : '#fff';
   return `<span class="dir-ico" style="background:${esc(h.color)}"><svg viewBox="0 0 24 24" stroke="${ink}">${ICONS[h.icon] || ICONS.spark}</svg></span>`;

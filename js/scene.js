@@ -1,7 +1,8 @@
 // The Avenue — draws the neighborhood as an isometric SVG.
 // Pure function of (subdivisions, homes): returns { svg, viewBox }.
-import { ICONS, LOGOS } from './icons.js?v=13';
-import { landscape } from './landscape.js?v=13';
+import { ICONS, LOGOS } from './icons.js?v=14';
+import { ART } from './art.js?v=14';
+import { landscape } from './landscape.js?v=14';
 
 const TW = 56, TH = 28, ZH = 30;            // tile width/height, height scale
 const CITY = { plaza: 2.3, row: 5.6 };        // how far downtown sits back from the avenue, and its block length
@@ -156,7 +157,7 @@ function pin(home, lot, peak) {
   const ink = isLight(color) ? '#111214' : '#ffffff';
   const badge = `<line x1="${anchor[0]}" y1="${anchor[1] + 18}" x2="${peak[0]}" y2="${peak[1] - 3}" class="stem"/>
     <g transform="translate(${anchor[0].toFixed(1)} ${anchor[1].toFixed(1)})"><g class="badge">
-${LOGOS[home.logo] ? `<rect x="-19" y="-19" width="38" height="38" rx="11" class="logo-tile" stroke="${color}"/>
+${ART[home.logo] ? `<rect x="-21" y="-21" width="42" height="42" rx="12" class="art-shadow"/><image x="-21" y="-21" width="42" height="42" href="${ART[home.logo]}"/>` : LOGOS[home.logo] ? `<rect x="-19" y="-19" width="38" height="38" rx="11" class="logo-tile" stroke="${color}"/>
       <svg x="-13" y="-13" width="26" height="26" viewBox="0 0 30 30">${LOGOS[home.logo]}</svg>` : `<rect x="-18" y="-18" width="36" height="36" rx="10" fill="${color}"/>
       <rect x="-18" y="-18" width="36" height="36" rx="10" class="badge-sheen"/>
       <svg x="-11" y="-11" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[home.icon] || ICONS.spark}</svg>`}
@@ -342,7 +343,7 @@ export function layout(subs, homes) {
     for (let r = 0; r < rows; r++) {
       let s0, s1, ly0, ly1;
       if (side === 1) { ly0 = 2.7 + south + r * gap; ly1 = ly0 + LOT; s0 = ly1 + 0.2; s1 = s0 + 1.1; }
-      else { s1 = -1.35 - north - r * ROW; s0 = s1 - 1.1; ly1 = s0 - 0.2; ly0 = ly1 - LOT; }
+      else { s1 = -1.35 - north - r * (enclave ? ROW + 2.2 : ROW); s0 = s1 - 1.1; ly1 = s0 - 0.2; ly0 = ly1 - LOT; }
       streets.push({ s0, s1 });
       for (let c = 0; c < PER_ROW; c++) {
         const j = r * PER_ROW + c; if (j >= slots) break;
