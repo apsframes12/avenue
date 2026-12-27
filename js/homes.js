@@ -31,5 +31,6 @@ export const HOMES = [
   { id: 'bell',          sub: 'personal', name: 'Bell',          url: 'https://claude.ai/artifact/WpC92GjTvje8cwpTed9yis', tagline: 'From opening bell to closing bell', logo: 'bell', icon: 'chart', color: '#35b07a', style: 'modern' },
   { id: 'docket',        sub: 'personal', name: 'Docket',        url: 'https://apsframes12.github.io/docket/',        tagline: 'Everything on your plate',       logo: 'docket', icon: 'book', color: '#9a6bff', style: 'classic' },
   { id: 'fitcheck',      sub: 'personal', name: 'Fit Check',     url: 'https://apsframes12.github.io/fit-check/',     tagline: 'Today\'s outfit, picked for you', logo: 'fitcheck', icon: 'bag', color: '#ff8a5b', style: 'classic' },
+  { id: 'github',        sub: 'personal', name: 'GitHub',        url: 'https://github.com/apsframes12',               tagline: 'All your code, in one place',    logo: 'github', icon: 'code', color: '#e6e6e6', style: 'modern' },
   { id: 'stack',         sub: 'personal', name: 'Stack',         url: 'https://apsframes12.github.io/stack/',         tagline: 'Your net worth, growing',        logo: 'stack', icon: 'chart', color: '#3ddc97', style: 'modern' },
 ];
