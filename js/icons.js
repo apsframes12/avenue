@@ -23,6 +23,7 @@ export const ICON_NAMES = Object.keys(ICONS);
 
 // Each app's own mark, as drawn in that app (30x30 viewBox, for a dark tile).
 export const LOGOS = {
+  'cutroom':       '<path d="M9 5.5q0-2 1.8-1L23 12.6q1.6 1 0 2.1L22 15.3 9 13.6z" fill="#ff3d5a"/><path d="M9 16.4l12.4 1.6L10.8 25.5q-1.8 1-1.8-1z" fill="#ff3d5a"/>',
   'legacy-arm':    '<path d="M4 3h7v17h12l-3 7H4z" fill="#fff"/><path d="M15 3h11l-4 9h-7z" fill="#c8ff3d"/>',
   'legacy-studio': '<path d="M4 3h7v17h12l-3 7H4z" fill="#fff"/><path d="M15 3h11l-4 9h-7z" fill="#ff4d2e"/>',
   'programfit':    '<g transform="translate(-1 -1)"><path d="M8 6h11l5 5v5l-5 5h-5v6H8z" fill="#fff"/><path d="M14 11h4l1 1v3l-1 1h-4z" fill="#0b0b0c"/><path d="M19 22h6l-3 5h-6z" fill="#2E8FE0"/></g>',

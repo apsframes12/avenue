@@ -1,8 +1,8 @@
 // The Avenue — draws the neighborhood as an isometric SVG.
 // Pure function of (subdivisions, homes): returns { svg, viewBox }.
-import { ICONS, LOGOS } from './icons.js?v=15';
-import { ART } from './art.js?v=15';
-import { landscape } from './landscape.js?v=15';
+import { ICONS, LOGOS } from './icons.js?v=16';
+import { ART } from './art.js?v=16';
+import { landscape } from './landscape.js?v=16';
 
 const TW = 56, TH = 28, ZH = 30;            // tile width/height, height scale
 const CITY = { plaza: 2.3, row: 5.6 };        // how far downtown sits back from the avenue, and its block length
