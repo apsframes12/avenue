@@ -1,11 +1,11 @@
 // The Avenue — page logic: lock, map, pan/zoom, editing, directory.
-import { SUBDIVISIONS, HOMES } from './homes.js?v=17';
-import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=17';
-import { ART } from './art.js?v=17';
-import { drawScene, esc, isLight } from './scene.js?v=17';
-import { locate, savedPlace, weather, season, sky as skyState, LABEL } from './env.js?v=17';
-import { createSky } from './fx.js?v=17';
-import { holidayOn } from './holidays.js?v=17';
+import { SUBDIVISIONS, HOMES } from './homes.js?v=18';
+import { ICONS, ICON_NAMES, LOGOS } from './icons.js?v=18';
+import { ART } from './art.js?v=18';
+import { drawScene, esc, isLight } from './scene.js?v=18';
+import { locate, savedPlace, weather, season, sky as skyState, LABEL } from './env.js?v=18';
+import { createSky } from './fx.js?v=18';
+import { holidayOn } from './holidays.js?v=18';
 
 const $ = id => document.getElementById(id);
 const body = document.body, svg = $('map'), world = $('world');
