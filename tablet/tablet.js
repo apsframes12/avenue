@@ -123,6 +123,18 @@ function renderCard(c) {
   if (c.type === 'protocol') return add(`<div class="kicker">Protocol</div><div class="t">${esc(c.started)}</div><div class="s">${esc((c.steps || []).join(' · '))}</div>`, 'card');
   if (c.type === 'protocol-edit') return add(`<div class="kicker">Protocol saved</div><div class="t">${esc(c.name)}</div><div class="s">${c.schedule?.enabled ? esc(schedText(c.schedule)) : 'No schedule'} · ${c.steps} steps</div>`, 'card');
   if (c.type === 'email') return emailCard(c);
+  if (c.type === 'claude') return claudeCard(c);
+}
+
+function claudeCard(c) {
+  const el = add(`<div class="kicker">For Claude · not sent</div><textarea data-f="t" placeholder="What should Claude do?">${esc(c.text)}</textarea>
+    <div class="row"><button class="btn gold sm" data-go>Copy and open Claude</button></div>`, 'card');
+  el.querySelector('[data-go]').onclick = async () => {
+    const t = el.querySelector('textarea').value.trim(); if (!t) return toast('Add what Claude should do first.');
+    try { await navigator.clipboard.writeText(t); toast('Copied. Paste it in Claude and send.', 4000); } catch { el.querySelector('textarea').select(); toast('Select all and copy, then paste in Claude.', 5000); }
+    window.open('https://claude.ai/messages', '_blank', 'noopener');
+  };
+  return el;
 }
 
 function emailCard(d) {
@@ -182,6 +194,61 @@ function speak(text, always) {
   const u = new SpeechSynthesisUtterance(text.replace(/[*_#`]/g, '')); if (voice) u.voice = voice; u.rate = 1.03;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
+
+
+/* ---------------- "Jarvis" wake word ----------------
+   Light on battery: the tablet only measures loudness (a few numbers every 100 ms). When someone talks, it keeps
+   that short clip (with a bit of audio from just before) and sends it to the Yoga, which keeps it only if it starts
+   with "Jarvis". Works while this page is open on screen; Fire OS stops the mic when the screen is off or Silk is
+   in the background, so keep the tablet on its charger with this page open. */
+const WAKE_KEY = 'jarvis.wake';
+const wake = { on: false, busy: false };
+function encodeWav(chunks, rate) {
+  const len = chunks.reduce((n, c) => n + c.length, 0); const pcm = new Float32Array(len); let o = 0; for (const c of chunks) { pcm.set(c, o); o += c.length; }
+  const target = 16000, ratio = rate / target, n = Math.floor(len / ratio); const out = new DataView(new ArrayBuffer(44 + n * 2));
+  const w = (i, str) => { for (let k = 0; k < str.length; k++) out.setUint8(i + k, str.charCodeAt(k)); };
+  w(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, target, true); out.setUint32(28, target * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { let v = 0; const a = Math.floor(i * ratio), b = Math.min(len, Math.floor((i + 1) * ratio)); for (let j = a; j < b; j++) v += pcm[j]; v /= Math.max(1, b - a); out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 0x7fff, true); }
+  return new Blob([out], { type: 'audio/wav' });
+}
+function chime() { try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.25, c.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.25); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.3); } catch {} }
+async function startWake() {
+  if (wake.on) return;
+  try { wake.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch { toast('Allow the microphone so Jarvis can listen for its name.', 5000); localStorage.setItem(WAKE_KEY, '0'); syncWakeUi(); return; }
+  const ctx = new AudioContext(); const src = ctx.createMediaStreamSource(wake.stream);
+  const proc = ctx.createScriptProcessor(4096, 1, 1); const mute = ctx.createGain(); mute.gain.value = 0;
+  src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+  const pre = [], seg = []; let talking = false, quiet = 0, floor = 0.01, loud = 0;
+  const blockSec = 4096 / ctx.sampleRate, preBlocks = Math.ceil(0.7 / blockSec), maxBlocks = Math.ceil(8 / blockSec), endBlocks = Math.ceil(0.9 / blockSec);
+  proc.onaudioprocess = (e) => {
+    const x = new Float32Array(e.inputBuffer.getChannelData(0));
+    if (wake.busy || rec || speechSynthesis.speaking || document.visibilityState !== 'visible') { pre.length = 0; seg.length = 0; talking = false; return; }
+    let sum = 0; for (let i = 0; i < x.length; i += 4) sum += x[i] * x[i]; const rms = Math.sqrt(sum / (x.length / 4));
+    if (!talking) floor = floor * 0.97 + Math.min(rms, 0.05) * 0.03;
+    const isVoice = rms > Math.max(0.018, floor * 3);
+    if (!talking) { pre.push(x); if (pre.length > preBlocks) pre.shift(); if (isVoice) { talking = true; seg.push(...pre); pre.length = 0; quiet = 0; loud = 0; } return; }
+    seg.push(x); if (isVoice) { quiet = 0; loud++; } else quiet++;
+    if (quiet >= endBlocks || seg.length >= maxBlocks) {
+      const clip = seg.splice(0); talking = false;
+      if (loud * blockSec < 0.3) return;            // a bump, not speech
+      sendWake(encodeWav(clip, ctx.sampleRate));
+    }
+  };
+  Object.assign(wake, { on: true, ctx, proc });
+  ctx.resume().catch(() => {});   // browsers start audio paused until the first tap; resumed on any tap below
+  syncWakeUi();
+}
+function stopWake() { if (!wake.on) return; wake.proc.onaudioprocess = null; wake.ctx.close(); wake.stream.getTracks().forEach((t) => t.stop()); wake.on = false; syncWakeUi(); }
+async function sendWake(wav) {
+  if (wake.busy) return; wake.busy = true;
+  try {
+    const r = await api('/api/wake', { method: 'POST', raw: wav, type: 'audio/wav' });
+    if (r.heard) { chime(); if (r.command) await ask(r.command); else { wake.busy = false; return listen(); } }
+  } catch {} finally { wake.busy = false; }
+}
+function syncWakeUi() { $('mic').classList.toggle('armed', wake.on); const t = $('setWake'); if (t) t.checked = localStorage.getItem(WAKE_KEY) === '1'; }
 
 /* ---------------- briefing view ---------------- */
 async function loadBrief() {
@@ -382,6 +449,10 @@ async function start() {
   document.querySelector('[data-close]').onclick = () => ($('settings').hidden = true);
   $('settings').onclick = (e) => { if (e.target.id === 'settings') $('settings').hidden = true; };
   $('serverUrl').onchange = () => { let v = $('serverUrl').value.trim(); if (v && !/^https:\/\//.test(v)) v = 'https://' + v.replace(/^http:\/\//, ''); localStorage.setItem(SERVER_KEY, v.replace(/\/$/, '')); openSettings(); };
+  $('setWake').onchange = (e) => { localStorage.setItem(WAKE_KEY, e.target.checked ? '1' : '0'); e.target.checked ? startWake() : stopWake(); };
+  if (localStorage.getItem(WAKE_KEY) === '1') startWake(); else syncWakeUi();
+  document.addEventListener('pointerdown', () => { if (wake.ctx?.state === 'suspended') wake.ctx.resume(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && localStorage.getItem(WAKE_KEY) === '1' && !wake.on) startWake(); });
   $('setSpeak').onchange = async (e) => { settings = await api('/api/settings', { method: 'POST', body: { speak: e.target.checked } }); };
   $('setBackup').onchange = async (e) => { settings = await api('/api/settings', { method: 'POST', body: { fallback: e.target.checked } }); };
   for (const p of ['google', 'spotify']) $('connect' + p[0].toUpperCase() + p.slice(1)).onclick = async () => { try { const { url } = await api(`/api/${p}/start`, { method: 'POST', body: {} }); window.open(url, '_blank'); } catch (e) { toast(e.message, 5000); } };

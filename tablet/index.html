@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tablet.css?v=2">
+<link rel="stylesheet" href="tablet.css?v=3">
 </head>
 <body>
 <div class="app" id="app" hidden>
@@ -94,6 +94,7 @@
     <div class="sheet-head"><div><div class="kicker">Jarvis</div><h2>Settings</h2></div><button class="ic" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <label class="field"><span>Home server address</span><input id="serverUrl" placeholder="https://your-yoga.your-tailnet.ts.net" inputmode="url" autocapitalize="off" spellcheck="false"></label>
     <div class="rows" id="statusRows"></div>
+    <label class="toggle"><input type="checkbox" id="setWake"><span>Listen for “Jarvis” (keep the tablet on its charger)</span></label>
     <label class="toggle"><input type="checkbox" id="setSpeak"><span>Read replies out loud</span></label>
     <label class="toggle"><input type="checkbox" id="setBackup"><span>Use the free cloud backup when the Yoga can't answer</span></label>
     <div class="sheet-actions">
@@ -120,6 +121,6 @@
 
 <div class="toast" id="toast" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script type="module" src="tablet.js?v=2"></script>
+<script type="module" src="tablet.js?v=3"></script>
 </body>
 </html>
