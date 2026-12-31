@@ -13,3 +13,5 @@ A private, gated neighborhood where every app is a home. Tap a home to open the 
 - **Preview a look:** add `?hour=18&wx=rain&season=winter&snow=1&decor=newyear` to the address.
 
 No database, no accounts, no cost. Hosted on GitHub Pages.
+
+- **Tablet mode with Jarvis:** `tablet/` is The Avenue on the Fire tablet with Jarvis beside it (chat, voice, Briefing, Music). Jarvis's brain runs at home on the Yoga (private repo `home-jarvis`); this page only holds the screen, and the server address is typed in on the tablet. Preview the layout with sample data at `tablet/?demo`.

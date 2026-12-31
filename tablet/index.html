@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#08090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>The Avenue · Jarvis</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tablet.css?v=1">
+</head>
+<body>
+<div class="app" id="app" hidden>
+  <section class="stage">
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-view="avenue">The Avenue</button>
+      <button class="tab" data-view="today">Briefing</button>
+      <button class="tab" data-view="music">Music</button>
+    </nav>
+    <div class="view on" id="v-avenue"><iframe id="avenue" title="The Avenue" src="../" allow="geolocation; clipboard-write"></iframe></div>
+    <div class="view" id="v-today">
+      <div class="brief" id="brief"></div>
+    </div>
+    <div class="view" id="v-music">
+      <div class="np">
+        <div class="np-art" id="npArt"></div>
+        <div class="np-meta">
+          <div class="kicker" id="npMood">Nothing playing</div>
+          <div class="np-title" id="npTitle">Pick a mood</div>
+          <div class="np-artist" id="npArtist">Jarvis mixes songs you love with ones you haven't heard yet.</div>
+          <div class="np-why" id="npWhy"></div>
+          <div class="np-bar"><i id="npBar"></i></div>
+          <div class="np-ctl">
+            <button class="ic" data-ctl="previous" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 6l-9 6 9 6z"/></svg></button>
+            <button class="ic big" data-ctl="toggle" aria-label="Play or pause" id="npToggle"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+            <button class="ic" data-ctl="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 6l9 6-9 6z"/></svg></button>
+            <button class="ic" data-ctl="like" aria-label="Save to library"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="kicker pad">Moods</div>
+      <div class="moods" id="moods"></div>
+      <div class="mixrow">
+        <label class="fresh"><span>Favorites</span><input type="range" id="fresh" min="0" max="100" value="60"><span>New finds</span></label>
+        <button class="btn ghost sm" id="saveMix">Save mix to Spotify</button>
+        <a class="btn ghost sm" href="https://open.spotify.com" target="_blank" rel="noopener">Open Spotify</a>
+      </div>
+      <div class="mixlist" id="mixlist"></div>
+    </div>
+  </section>
+
+  <aside class="jarvis">
+    <header class="jhead">
+      <div>
+        <div class="clock" id="clock">--:--</div>
+        <div class="date" id="date"></div>
+      </div>
+      <div class="jhead-r">
+        <span class="dot" id="dot" title="Jarvis status"></span>
+        <button class="ic" id="openSettings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+      </div>
+    </header>
+    <div class="chips" id="chips">
+      <button class="chip" data-report="today">Today</button>
+      <button class="chip" data-report="school">School</button>
+      <button class="chip" data-report="legacy">Legacy</button>
+      <button class="chip" data-report="trenchwire">Trenchwire</button>
+      <button class="chip" data-report="trading">Trading</button>
+    </div>
+    <div class="log" id="log">
+      <div class="hello"><span class="word">Jarvis<i>.</i></span><p>Ask for your day, add to Docket, draft an email, or say what you're doing and I'll set the music.</p></div>
+    </div>
+    <form class="composer" id="composer" autocomplete="off">
+      <button type="button" class="mic" id="mic" aria-label="Talk to Jarvis"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+      <input id="say" placeholder="Talk or type to Jarvis" enterkeyhint="send">
+      <button class="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+  </aside>
+</div>
+
+<div class="sheet" id="settings" hidden>
+  <div class="sheet-box">
+    <div class="sheet-head"><div><div class="kicker">Jarvis</div><h2>Settings</h2></div><button class="ic" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <label class="field"><span>Home server address</span><input id="serverUrl" placeholder="https://your-yoga.your-tailnet.ts.net" inputmode="url" autocapitalize="off" spellcheck="false"></label>
+    <div class="rows" id="statusRows"></div>
+    <label class="toggle"><input type="checkbox" id="setSpeak"><span>Read replies out loud</span></label>
+    <label class="toggle"><input type="checkbox" id="setBackup"><span>Use the free cloud backup when the Yoga can't answer</span></label>
+    <div class="sheet-actions">
+      <button class="btn ghost sm" id="connectGoogle">Connect Google</button>
+      <button class="btn ghost sm" id="connectSpotify">Connect Spotify</button>
+      <button class="btn ghost sm" id="clearChat">Clear conversation</button>
+      <button class="btn ghost sm" id="signOut">Sign out</button>
+    </div>
+    <p class="fine" id="buildInfo"></p>
+  </div>
+</div>
+
+<div class="login" id="login" hidden>
+  <form class="login-box" id="loginForm">
+    <div class="kicker">The Avenue</div>
+    <h1>Jarvis<i>.</i></h1>
+    <p>Sign in with your Hideaway email and password.</p>
+    <input name="em" type="email" placeholder="Email" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+    <input name="pw" type="password" placeholder="Password" autocomplete="current-password" required>
+    <div class="err" id="loginErr"></div>
+    <button class="btn primary">Sign in</button>
+  </form>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script type="module" src="tablet.js?v=1"></script>
+</body>
+</html>
