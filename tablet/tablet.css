@@ -31,7 +31,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .view { position: absolute; inset: 0; display: none; overflow: auto; }
 .view.on { display: block; }
 #v-avenue iframe { width: 100%; height: 100%; border: 0; display: block; }
-#v-today, #v-music { background: var(--bg2); padding: 20px 0 70px; }
+#v-today, #v-music, #v-protocols { background: var(--bg2); padding: 20px 0 70px; }
 
 .brief { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; padding: 16px 24px 32px; }
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 18px 16px; min-height: 120px; }
@@ -136,3 +136,25 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .login-box input { height: 48px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg2); padding: 0 14px; color: var(--ink); }
 .login-box .err { min-height: 18px; color: var(--bad); font-size: 13px; }
 .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 40; background: var(--ink); color: #111; padding: 10px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600; max-width: 90vw; }
+
+/* protocols */
+.proto-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 6px 28px 14px; }
+.proto-head h2 { font: 400 30px var(--serif); margin-top: 4px; }
+.muted { color: var(--ink3); font-size: 13px; max-width: 60ch; }
+.protos { display: grid; gap: 14px; padding: 0 28px 30px; }
+.proto { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 12px; }
+.proto-top { display: flex; gap: 10px; align-items: center; }
+.proto-top .pname { flex: 1; font: 500 22px var(--serif); background: none; border: 0; border-bottom: 1px solid transparent; padding: 2px 0; outline: none; }
+.proto-top .pname:focus { border-color: var(--line2); }
+.prow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; color: var(--ink2); }
+.prow input[type=text], .prow input[type=time], .prow input[type=number], .prow select { height: 34px; border-radius: 9px; border: 1px solid var(--line2); background: var(--bg2); padding: 0 10px; font-size: 13px; color: var(--ink); }
+.prow input[type=text].wide { flex: 1; min-width: 200px; }
+.steps { display: grid; gap: 6px; }
+.stp { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); font-size: 13px; }
+.stp.off { opacity: .45; }
+.stp .n { width: 18px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.stp select, .stp input { height: 30px; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); padding: 0 8px; font-size: 12.5px; color: var(--ink); }
+.stp input { width: 110px; } .stp input.w { width: 170px; }
+.stp .sp { margin-left: auto; display: flex; gap: 2px; }
+.stp .ic { width: 30px; height: 30px; } .stp .ic svg { width: 16px; height: 16px; }
+.proto-actions { display: flex; gap: 8px; flex-wrap: wrap; }

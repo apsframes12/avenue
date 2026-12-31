@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tablet.css?v=1">
+<link rel="stylesheet" href="tablet.css?v=2">
 </head>
 <body>
 <div class="app" id="app" hidden>
@@ -22,6 +22,7 @@
       <button class="tab on" data-view="avenue">The Avenue</button>
       <button class="tab" data-view="today">Briefing</button>
       <button class="tab" data-view="music">Music</button>
+      <button class="tab" data-view="protocols">Protocols</button>
     </nav>
     <div class="view on" id="v-avenue"><iframe id="avenue" title="The Avenue" src="../" allow="geolocation; clipboard-write"></iframe></div>
     <div class="view" id="v-today">
@@ -52,6 +53,10 @@
         <a class="btn ghost sm" href="https://open.spotify.com" target="_blank" rel="noopener">Open Spotify</a>
       </div>
       <div class="mixlist" id="mixlist"></div>
+    </div>
+    <div class="view" id="v-protocols">
+      <div class="proto-head"><div><div class="kicker">Protocols</div><h2>Your routines</h2><p class="muted">Say the phrase, tap Run, or let the schedule start it. Steps for devices you don't have yet are skipped.</p></div><button class="btn ghost sm" id="newProto">New protocol</button></div>
+      <div id="protoList" class="protos"></div>
     </div>
   </section>
 
@@ -115,6 +120,6 @@
 
 <div class="toast" id="toast" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script type="module" src="tablet.js?v=1"></script>
+<script type="module" src="tablet.js?v=2"></script>
 </body>
 </html>

@@ -61,6 +61,10 @@ async function legacyToken() {
 const DEMO = new URLSearchParams(location.search).has('demo');
 const SAMPLE = {
   '/api/status': { version: 'demo', model: 'qwen3:8b', brain: true, voice: true, google: true, googleEmail: 'demo', spotify: true, lastfm: true, alpaca: true, backupReady: false, settings: { speak: false, fallback: false } },
+  '/api/protocols': { kinds: {}, protocols: [
+    { id: 'wake_up', name: 'Wake-up', phrases: ['wake up', 'good morning'], schedule: { enabled: true, weekdays: '06:45', weekends: '09:30' }, steps: [{ do: 'blinds', state: 'open' }, { do: 'sunrise', target: 'room', minutes: 10 }, { do: 'music', mood: 'wake_up', familiar: 0.6 }, { do: 'wait', seconds: 120 }, { do: 'briefing' }] },
+    { id: 'get_to_work', name: 'Let’s get to work', phrases: ["let's get to work", 'lock in'], schedule: { enabled: false, weekdays: '', weekends: '' }, steps: [{ do: 'mac', apps: [], volume: 40 }, { do: 'lights', target: 'desk', state: 'on', brightness: 100, kelvin: 4000 }, { do: 'switch', target: 'ceiling light', state: 'on' }, { do: 'music', mood: 'locked_in', familiar: 0.4 }] }] },
+  '/api/events?after=0': { seq: 0, events: [] },
   '/api/music/now': { playing: true, name: 'Smooth Operator', artist: 'Sade', why: 'late night', mood: 'Late night', device: 'Fire tablet', progress: 92000, duration: 258000, art: null },
   '/api/report?name=today': { title: 'Today', say: "It's 54 and clear. Three things today.", lines: ['54° and clear. High 61°, low 40°.', '4:00 PM  Karate', '6:30 PM  Tabla', '8:00 PM  Laundry'] },
   '/api/report?name=school': { title: 'School, next 10 days', say: 'One test coming up.', lines: ['Mon, Jan 4  Due: English essay draft', 'Fri, Jan 8  Test: Chemistry test · 8:00 AM'] },
@@ -115,6 +119,9 @@ function renderCard(c) {
   if (c.type === 'docket-change') return add(`<div class="kicker">Docket</div><div class="t">${esc({ done: 'Marked done', move: 'Moved', delete: 'Removed' }[c.action] || 'Updated')}: ${esc(c.match)}</div>`, 'card');
   if (c.type === 'music') return add(`<div class="kicker">Now playing · ${esc(c.mood)}</div><div class="t">${esc(c.first)}</div><div class="s">${c.count} songs, ${c.new} new to you, on ${esc(c.device)}</div>`, 'card');
   if (c.type === 'music-control') return null;
+  if (c.type === 'home') return add(`<div class="kicker">Room</div><div class="t">${esc(cap(c.did))}</div>`, 'card');
+  if (c.type === 'protocol') return add(`<div class="kicker">Protocol</div><div class="t">${esc(c.started)}</div><div class="s">${esc((c.steps || []).join(' · '))}</div>`, 'card');
+  if (c.type === 'protocol-edit') return add(`<div class="kicker">Protocol saved</div><div class="t">${esc(c.name)}</div><div class="s">${c.schedule?.enabled ? esc(schedText(c.schedule)) : 'No schedule'} · ${c.steps} steps</div>`, 'card');
   if (c.type === 'email') return emailCard(c);
 }
 
@@ -169,8 +176,8 @@ async function listen() {
 }
 
 let voice = null;
-function speak(text) {
-  if (!settings.speak || !window.speechSynthesis || !text) return;
+function speak(text, always) {
+  if ((!settings.speak && !always) || !window.speechSynthesis || !text) return;
   if (!voice) { const vs = speechSynthesis.getVoices(); voice = vs.find((v) => /Daniel|UK English Male|en-GB/i.test(v.name + v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null; }
   const u = new SpeechSynthesisUtterance(text.replace(/[*_#`]/g, '')); if (voice) u.voice = voice; u.rate = 1.03;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
@@ -220,6 +227,96 @@ function setupMusic() {
   setInterval(() => { if (document.visibilityState === 'visible' && current === 'music') nowPlaying(); }, 5000);
 }
 
+/* ---------------- protocols ---------------- */
+const cap = (t) => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1);
+const to12 = (hm) => (hm ? fmt12(hm) : '');
+const schedText = (s) => [s.weekdays && `Weekdays ${to12(s.weekdays)}`, s.weekends && `Weekends ${to12(s.weekends)}`].filter(Boolean).join(' · ');
+const MOOD_OPTS = MOODS.map(([k, l]) => [k, l]).concat([['wake_up', 'Wake up']]);
+const FIELDS = {
+  lights: [['target', 'Which lights', 'room'], ['state', ['on', 'off']], ['brightness', 'Bright %', '', 'number'], ['kelvin', 'Warmth K', '', 'number']],
+  sunrise: [['target', 'Which lights', 'room'], ['minutes', 'Minutes', '10', 'number']],
+  switch: [['target', 'Switch pusher / plug', 'ceiling light'], ['state', ['on', 'off', 'press']]],
+  scene: [['target', 'Scene name', '']], blinds: [['state', ['open', 'close']]],
+  music: [['mood', MOOD_OPTS], ['familiar', 'Familiar 0-1', '0.4', 'number'], ['device', 'Device', '']],
+  song: [['value', 'Title - Artist', '', 'text', 'w'], ['device', 'Device', '']], volume: [['value', 'Volume', '30', 'number']], pause: [],
+  mac: [['apps', 'Mac apps, comma', '', 'text', 'w'], ['volume', 'Mac volume', '', 'number']], say: [['text', 'What Jarvis says', '', 'text', 'w']], briefing: [], wait: [['seconds', 'Seconds', '60', 'number']],
+};
+let protos = [], kinds = {};
+const ICON = { up: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>', eye: '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' };
+async function loadProtocols() {
+  try { const r = await api('/api/protocols'); protos = r.protocols; kinds = r.kinds; renderProtocols(); }
+  catch (e) { $('protoList').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+}
+function stepRow(s, i) {
+  const f = (FIELDS[s.do] || []).map(([k, label, ph, type, cls]) => Array.isArray(label)
+    ? `<select data-k="${k}">${label.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${v}" ${String(s[k] ?? '') === v ? 'selected' : ''}>${esc(t)}</option>`; }).join('')}</select>`
+    : `<input data-k="${k}" type="${type === 'number' ? 'number' : 'text'}" step="any" class="${cls || ''}" placeholder="${esc(label)}" value="${esc(Array.isArray(s[k]) ? s[k].join(', ') : s[k] ?? '')}">`).join('');
+  return `<div class="stp ${s.skip ? 'off' : ''}" data-i="${i}"><span class="n">${i + 1}</span><select data-k="do">${Object.keys(FIELDS).map((k) => `<option ${k === s.do ? 'selected' : ''}>${k}</option>`).join('')}</select>${f}
+    <span class="sp"><button class="ic" data-a="skip" title="${s.skip ? 'Turn on' : 'Turn off'}">${ICON.eye}</button><button class="ic" data-a="up" title="Move up">${ICON.up}</button><button class="ic" data-a="del" title="Remove">${ICON.x}</button></span></div>`;
+}
+function renderProtocols() {
+  $('protoList').innerHTML = protos.map((p, pi) => `<div class="proto" data-p="${pi}">
+    <div class="proto-top"><input class="pname" data-pk="name" value="${esc(p.name)}"><button class="btn gold sm" data-pa="run">Run now</button></div>
+    <div class="prow">Starts when you say <input type="text" class="wide" data-pk="phrases" value="${esc(p.phrases.join(', '))}"></div>
+    <div class="prow"><label class="toggle"><input type="checkbox" data-pk="enabled" ${p.schedule.enabled ? 'checked' : ''}><span>On a schedule</span></label>
+      Weekdays <input type="time" data-pk="weekdays" value="${esc(p.schedule.weekdays)}"> Weekends <input type="time" data-pk="weekends" value="${esc(p.schedule.weekends)}"></div>
+    <div class="steps">${p.steps.map(stepRow).join('')}</div>
+    <div class="proto-actions"><button class="btn ghost sm" data-pa="add">Add a step</button><button class="btn primary sm" data-pa="save">Save</button><button class="btn ghost sm" data-pa="delete">Delete</button></div>
+  </div>`).join('') || '<p class="muted">No protocols yet.</p>';
+}
+function setupProtocols() {
+  const list = $('protoList');
+  list.addEventListener('change', (e) => {
+    const card = e.target.closest('[data-p]'); if (!card) return; const p = protos[+card.dataset.p];
+    const pk = e.target.dataset.pk, row = e.target.closest('[data-i]');
+    if (pk === 'name') p.name = e.target.value;
+    else if (pk === 'phrases') p.phrases = e.target.value.split(',').map((x) => x.trim()).filter(Boolean);
+    else if (pk === 'enabled') p.schedule.enabled = e.target.checked;
+    else if (pk === 'weekdays' || pk === 'weekends') p.schedule[pk] = e.target.value;
+    else if (row) {
+      const s = p.steps[+row.dataset.i], k = e.target.dataset.k; let v = e.target.value;
+      if (k === 'do') { p.steps[+row.dataset.i] = { do: v }; renderProtocols(); return; }
+      if (e.target.type === 'number') v = v === '' ? undefined : +v;
+      if (k === 'apps') v = v.split(',').map((x) => x.trim()).filter(Boolean);
+      if (v === undefined || v === '') delete s[k]; else s[k] = v;
+    }
+  });
+  list.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-a],[data-pa]'); if (!b) return;
+    const card = b.closest('[data-p]'); const p = protos[+card.dataset.p];
+    if (b.dataset.a) {
+      const i = +b.closest('[data-i]').dataset.i;
+      if (b.dataset.a === 'del') p.steps.splice(i, 1);
+      if (b.dataset.a === 'up' && i > 0) [p.steps[i - 1], p.steps[i]] = [p.steps[i], p.steps[i - 1]];
+      if (b.dataset.a === 'skip') p.steps[i].skip = !p.steps[i].skip || undefined;
+      return renderProtocols();
+    }
+    const a = b.dataset.pa;
+    if (a === 'add') { p.steps.push({ do: 'lights', target: 'room', state: 'on' }); return renderProtocols(); }
+    try {
+      if (a === 'save') { const r = await api('/api/protocols/save', { method: 'POST', body: { protocol: p } }); protos[+card.dataset.p] = r; renderProtocols(); toast(`Saved ${r.name}`); }
+      if (a === 'run') { await api('/api/protocols/save', { method: 'POST', body: { protocol: p } }); const r = await api('/api/protocols/run', { method: 'POST', body: { id: p.id } }); toast(`Running ${r.started}`); }
+      if (a === 'delete') { if (!confirm(`Delete ${p.name}?`)) return; await api('/api/protocols/delete', { method: 'POST', body: { id: p.id } }); loadProtocols(); }
+    } catch (x) { toast(x.message, 4000); }
+  });
+  $('newProto').onclick = () => { protos.push({ name: 'New protocol', phrases: [], schedule: { enabled: false, weekdays: '', weekends: '' }, steps: [{ do: 'say', text: 'On it.' }] }); renderProtocols(); };
+}
+
+// Things Jarvis does on its own (scheduled protocols, a wake-up briefing) show and speak here.
+let evAfter = Number(sessionStorage.getItem('jarvis.ev') || 0);
+async function pollEvents() {
+  if (!server() && !DEMO) return;
+  try {
+    const r = await api('/api/events?after=' + evAfter);
+    for (const e of r.events || []) {
+      if (e.type === 'say') { if (e.card) renderCard(e.card); add(esc(e.text), 'msg j'); speak(e.text, true); }
+      if (e.type === 'protocol' && !String(e.source).startsWith('voice')) add(`<div class="kicker">Protocol</div><div class="t">${esc(e.name)}</div><div class="s">${esc(e.source)}</div>`, 'card');
+      if (e.type === 'protocol-done') { const bad = (e.results || []).filter((x) => !x.ok); if (bad.length) add(`<div class="kicker">${esc(e.name)} · skipped</div><ul>${bad.map((x) => `<li>${esc(x.step)}: ${esc(x.note)}</li>`).join('')}</ul>`, 'card'); }
+    }
+    evAfter = r.seq ?? evAfter; sessionStorage.setItem('jarvis.ev', evAfter);
+  } catch {}
+}
+
 /* ---------------- tabs, clock, settings ---------------- */
 let current = 'avenue';
 function show(view) {
@@ -228,6 +325,7 @@ function show(view) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + view));
   if (view === 'today') loadBrief();
   if (view === 'music') nowPlaying();
+  if (view === 'protocols') loadProtocols();
 }
 const fmt12 = (hm) => { const [h, m] = hm.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const fmtDate = (ymd) => new Date(ymd + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -246,7 +344,7 @@ async function openSettings() {
     const row = (k, ok, yes, no) => `<div><b>${k}</b><span class="${ok ? 'ok' : 'no'}">${ok ? yes : no}</span></div>`;
     $('statusRows').innerHTML = row('Brain', s.brain, s.model + ' ready', 'Ollama model not ready') + row('Voice', s.voice, 'Listening on the Yoga', 'Voice service off') +
       row('Google', s.google, s.googleEmail || 'Connected', 'Not connected') + row('Spotify', s.spotify, 'Connected', 'Not connected') +
-      row('Music discovery', s.lastfm, 'Last.fm on', 'Spotify search only') + row('Trading', s.alpaca, 'Alpaca read-only', 'No keys yet') + row('Cloud backup', s.backupReady, 'Key added', 'No key');
+      row('Music discovery', s.lastfm, 'Last.fm on', 'Spotify search only') + row('Home Assistant', s.homeAssistant, 'Connected', 'No token yet') + row('Mac', s.mac, 'Linked', 'Not linked') + row('Trading', s.alpaca, 'Alpaca read-only', 'No keys yet') + row('Cloud backup', s.backupReady, 'Key added', 'No key');
     $('setSpeak').checked = !!settings.speak; $('setBackup').checked = !!settings.fallback; $('setBackup').disabled = !s.backupReady;
     $('buildInfo').textContent += ` · Jarvis ${s.version}`;
   } catch (e) { $('statusRows').innerHTML = `<div><b>Home server</b><span class="no">${esc(e.message)}</span></div>`; }
@@ -270,6 +368,8 @@ async function start() {
   $('app').hidden = false;
   clock(); setInterval(clock, 10e3);
   setupMusic();
+  setupProtocols();
+  pollEvents(); setInterval(pollEvents, 4000);
   document.querySelectorAll('.tab').forEach((t) => (t.onclick = () => show(t.dataset.view)));
   $('chips').onclick = async (e) => {
     const b = e.target.closest('[data-report]'); if (!b) return;
